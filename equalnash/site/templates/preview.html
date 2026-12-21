@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Next post | {{ config.site_name }}{% endblock %}
+{% block description %}The roundup going out next on Instagram, and the organizations it credits.{% endblock %}
+{% block content %}
+<section class="intro">
+  <span class="eyebrow">Next post</span>
+  <h1>What goes out next</h1>
+  <p>This is the roundup headed for
+     <a href="https://www.instagram.com/{{ ig_handle }}/" rel="noopener">@{{ ig_handle }}</a>,
+     and the organizations it credits. Nothing here has been posted yet.</p>
+</section>
+
+{% if slides %}
+<section class="preview">
+  <div class="phone">
+    <div class="carousel" id="carousel">
+      {% for s in slides %}
+      <figure class="slide" id="slide-{{ loop.index0 }}">
+        <img src="{{ base_path }}/cards/{{ s.file }}" alt="{% if s.kind == 'cover' %}Cover slide{% else %}{{ s.title }}{% endif %}" loading="lazy">
+        <figcaption>{{ loop.index }} of {{ slides|length }}{% if s.account %} &middot; Flyer by @{{ s.account }}{% endif %}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <div class="dots">{% for s in slides %}<a href="#slide-{{ loop.index0 }}" class="dot" aria-label="Slide {{ loop.index }}">&bull;</a>{% endfor %}</div>
+    <div class="post-caption">
+      <p class="handle">@{{ ig_handle }}</p>
+      <pre>{{ caption }}</pre>
+    </div>
+  </div>
+  <aside class="preview-notes">
+    <h2>Is your event here?</h2>
+    <p>Every event in this post links back to the organization that announced
+       it, and each of them is credited by name in the caption. If something is
+       wrong, or your organization would rather not be included, say so on
+       <a href="https://www.instagram.com/{{ ig_handle }}/" rel="noopener">@{{ ig_handle }}</a>
+       and we will correct it before this goes out.</p>
+    <h2>Getting listed</h2>
+    <p>Post your public Nashville event on Instagram and tag it
+       <strong>#equalnashville</strong>. A person reads every submission.
+       <a href="{{ base_path }}/about.html">More about how this works</a>.</p>
+  </aside>
+</section>
+{% else %}
+<p class="empty">Nothing is queued right now. A post only goes out when there
+   are at least two events coming up, so a quiet week carries no post and the
+   <a href="{{ base_path }}/">calendar</a> simply stays current.</p>
+{% endif %}
+{% endblock %}

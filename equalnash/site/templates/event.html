@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} | {{ config.site_name }}{% endblock %}
+{% block description %}{{ event.title }}: {{ event.date_label }}{% if event.venue %} at {{ event.venue }}{% endif %}.{% endblock %}
+{% block content %}
+<article class="event-detail{{ ' is-past' if event.is_past else '' }}">
+  <nav class="crumb">
+    <a href="{{ base_path }}/">Upcoming</a> / <a href="{{ base_path }}/calendar/{{ event.month_slug }}.html">{{ event.month_label }}</a>
+  </nav>
+  <h1>{{ event.title }}</h1>
+  {% if event.is_past %}<p class="past-banner">This event has already happened. It stays here so it can be found again.</p>{% endif %}
+
+  <dl class="facts">
+    <dt>When</dt><dd>{{ event.date_label }}{% if not event.all_day %}, {{ event.time_label }}{% endif %}</dd>
+    {% if event.venue %}<dt>Where</dt><dd>{{ event.venue }}{% if event.address %}<br>{{ event.address }}{% endif %}</dd>{% endif %}
+    {% if event.cost %}<dt>Cost</dt><dd>{{ event.cost }}</dd>{% endif %}
+    {% if event.registration_url %}<dt>Register</dt><dd><a href="{{ event.registration_url }}" rel="noopener">{{ event.registration_url }}</a></dd>{% endif %}
+    <dt>Calendar</dt><dd><a href="{{ base_path }}/events.ics">Subscribe to the feed</a></dd>
+  </dl>
+
+  {% if event.description %}<p class="event-desc">{{ event.description }}</p>{% endif %}
+
+  <section class="announcements">
+    <h2>
+      {% if event.org_count > 1 %}Announced by {{ event.org_count }} organizations{% else %}Announced by{% endif %}
+      {% if event.post_count > event.org_count %}<span class="note">({{ event.post_count }} posts)</span>{% endif %}
+    </h2>
+    <ul class="announce-list">
+      {% for p in event.posts %}
+      <li>
+        {% if p.profile %}<a class="handle" href="{{ p.profile }}" rel="noopener">{{ p.label }}</a>{% else %}<span class="handle">{{ p.label }}</span>{% endif %}
+        <a class="permalink" href="{{ p.permalink }}" rel="noopener">Read the post</a>
+        <span class="when">{{ p.posted_label }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="aside">We are not the organizer. These details come from the public
+       posts above and may have changed since. Confirm with the organization
+       before you travel.</p>
+  </section>
+</article>
+{% endblock %}

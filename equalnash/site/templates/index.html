@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <span class="eyebrow">{{ events|length }} event{{ '' if events|length == 1 else 's' }} ahead, from {{ source_count }} organizations</span>
+  <h1>What is coming up in Nashville</h1>
+</section>
+
+{% if calendars %}
+<div class="calendars">
+  {% for grid in calendars %}
+    {% with anchors = True, show_label = True %}{% include "_month_grid.html" %}{% endwith %}
+  {% endfor %}
+</div>
+<p class="cal-note">Pick a day to jump to it.
+   <a href="{{ base_path }}/events.ics">Subscribe in your calendar app</a>,
+   or read <a href="{{ base_path }}/calendar/">earlier months</a>.</p>
+{% endif %}
+
+{% if grouped %}
+<div class="listing">
+{% for day in grouped %}
+  <h2 class="day-band{% if day.relative %} is-now{% endif %}" id="{{ day.anchor }}">
+    <span class="sr-only">{{ day.label }}</span>
+    <span class="d-num" aria-hidden="true">{{ day.num }}</span>
+    <span class="d-rest" aria-hidden="true">
+      <span class="d-dow">{{ day.dow }}</span>
+      <span class="d-mon">{{ day.month }}</span>
+    </span>
+    <span class="d-count" aria-hidden="true">{{ day.events|length }} event{{ '' if day.events|length == 1 else 's' }}</span>
+    {% if day.relative %}<span class="d-rel" aria-hidden="true">{{ day.relative }}</span>{% endif %}
+  </h2>
+  {% for e in day.events %}
+  <article class="event" id="{{ e.id }}">
+    <p class="event-time">{{ e.time_label }}</p>
+    <div class="event-body">
+      <h3><a href="{{ base_path }}/events/{{ e.id }}.html">{{ e.title }}</a>{% if e.org_count > 1 %} <span class="orgs">{{ e.org_count }} orgs</span>{% endif %}</h3>
+      {% if e.venue or e.address %}
+      <p class="event-where">{{ e.venue }}{% if e.venue and e.address %}, {% endif %}{{ e.address }}</p>
+      {% endif %}
+      {% if e.description %}<p class="event-desc">{{ e.description }}</p>{% endif %}
+      <p class="event-meta">
+        {% if e.cost %}<span class="cost">{{ e.cost }}</span><span class="sep">/</span>{% endif %}
+        {% if e.registration_url %}<a href="{{ e.registration_url }}" rel="noopener">Registration</a><span class="sep">/</span>{% endif %}
+        {% for s in e.sources %}<a href="{{ s.permalink }}" rel="noopener">{{ s.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+        <span class="sep">/</span><a href="{{ base_path }}/events/{{ e.id }}.html">Details</a>
+      </p>
+    </div>
+  </article>
+  {% endfor %}
+{% endfor %}
+</div>
+{% else %}
+<p class="empty">Nothing is listed right now. The calendar is rebuilt every
+   morning, so check back, or read <a href="{{ base_path }}/calendar/">earlier months</a>.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ config.site_name }}{% endblock %}</title>
+<meta name="description" content="{% block description %}{{ config.site_description }}{% endblock %}">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="{{ base_path }}/static/css/style.css">
+<link rel="alternate" type="text/calendar" title="{{ config.site_name }} events" href="{{ base_path }}/events.ics">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the calendar</a>
+<header class="masthead">
+  <div class="bill">
+    <div class="wrap">
+      <p class="billing">Nashville, Tennessee</p>
+      <a class="wordmark" href="{{ base_path }}/">{% for word in config.site_name.split() %}<span class="w">{{ word }}</span>{% endfor %}</a>
+    </div>
+  </div>
+  <div class="strip">
+    <div class="wrap"><p>{{ config.site_tagline }}</p></div>
+  </div>
+  <div class="wrap">
+    <div class="masthead-bar">
+      <nav aria-label="Sections">
+        <a href="{{ base_path }}/"{% if page == 'home' %} aria-current="page"{% endif %}>Upcoming</a>
+        <a href="{{ base_path }}/calendar/"{% if page == 'archive' %} aria-current="page"{% endif %}>Archive</a>
+        <a href="{{ base_path }}/sources.html"{% if page == 'sources' %} aria-current="page"{% endif %}>Sources</a>
+        <a href="{{ base_path }}/about.html"{% if page == 'about' %} aria-current="page"{% endif %}>About</a>
+        <a href="{{ base_path }}/preview.html"{% if page == 'preview' %} aria-current="page"{% endif %}>Next post</a>
+      </nav>
+      <p class="dateline">Updated {{ built_at }}</p>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="main">{% block content %}{% endblock %}</main>
+<footer>
+  <div class="wrap">
+    <p>Events are gathered from public Instagram posts by Nashville community
+       organizations. Every listing links back to the organization that announced
+       it. We are not the organizer. Confirm the details before you go.</p>
+    <p class="built">{{ config.site_name }}</p>
+  </div>
+</footer>
+</body>
+</html>

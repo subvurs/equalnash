@@ -1,0 +1,414 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json as _json
+from pathlib import Path
+
+import click
+from rich.console import Console
+from rich.table import Table
+
+from . import db, pipeline
+from .config import get_settings
+from .sources import SOURCES, active_sources
+
+console = Console()
+
+
+@click.group()
+def cli() -> None:
+    """Equal Nashville — community event aggregation."""
+
+
+@cli.command()
+def init() -> None:
+    """Create the database."""
+    db.init_db()
+    s = get_settings()
+    console.print(f"[green]database ready:[/] {s.database_path}")
+
+
+@cli.command()
+def sources() -> None:
+    """List the account registry."""
+    t = Table("account", "status", "note")
+    for src in SOURCES:
+        colour = {"active": "green", "dormant": "yellow", "unreadable": "red"}[src.status]
+        t.add_row(src.username, f"[{colour}]{src.status}[/]", src.note)
+    console.print(t)
+    console.print(f"[blue]{len(active_sources())} active of {len(SOURCES)}[/]")
+
+
+@cli.command()
+def health() -> None:
+    """Check the Meta credential and its data-access clock."""
+    h = pipeline.health()
+    colour = "red" if h["warn"] else "green"
+    console.print(f"[{colour}]{h['message']}[/]")
+    if h["warn"]:
+        console.print("[red]Renew: Explorer -> Extend Access Token -> /me/accounts[/]")
+
+
+@cli.command()
+def fetch() -> None:
+    """Read posts from every active source."""
+    stats = pipeline.fetch()
+    console.print(
+        f"[green]fetched[/] {stats['posts_seen']} posts from {stats['ok']}/{stats['accounts']} "
+        f"accounts — {stats['new']} new, {stats['updated']} updated"
+    )
+    for f in stats["failures"]:
+        console.print(f"  [red]{f['account']}[/]: {f['error']}")
+
+
+@cli.command()
+@click.option("--limit", default=200, show_default=True, help="Max posts to process")
+def extract(limit: int) -> None:
+    """Extract and deduplicate events from unprocessed captions."""
+    stats = pipeline.extract(limit=limit)
+    console.print(
+        f"[green]extracted[/] {stats['posts']} posts -> {stats['candidates']} candidates "
+        f"from {stats['with_events']} posts -> {stats['events_touched']} events "
+        f"({stats['errors']} errors"
+        + (f", {stats['skipped_old']} posts too old to read" if stats.get("skipped_old") else "")
+        + (f", {stats['dropped_past']} events already past" if stats.get("dropped_past") else "")
+        + ")"
+    )
+    for s in stats.get("error_samples", [])[:5]:
+        console.print(f"  [yellow]{s}[/]")
+
+
+@cli.command()
+@click.option("--days", default=None, type=int, help="Horizon in days")
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON")
+def events(days: int | None, as_json: bool) -> None:
+    """List upcoming events."""
+    rows = pipeline.upcoming(days)
+    if as_json:
+        click.echo(_json.dumps(rows, indent=1))
+        return
+    t = Table("when", "title", "venue", "sources", "conf")
+    for e in rows:
+        when = e["starts_at"].replace("T", " ")
+        if e["all_day"]:
+            when = e["starts_at"][:10]
+        t.add_row(
+            when,
+            e["title"][:46],
+            (e["venue"] or "")[:24],
+            ", ".join("@" + a for a in e["accounts"][:3]),
+            f"{e['confidence']:.2f}",
+        )
+    console.print(t)
+    console.print(f"[blue]{len(rows)} upcoming[/]")
+
+
+@cli.command()
+@click.option("--output", "-o", default="site_output", show_default=True)
+@click.option("--days", default=None, type=int, help="Horizon in days")
+def build(output: str, days: int | None) -> None:
+    """Render the static site, the carousel slides, and the post preview.
+
+    Two different event sets, deliberately. The SITE shows everything upcoming
+    inside the horizon. The CAROUSEL, the caption and the preview all show
+    ``events_for_post()`` — the selection a post would actually carry, repeat
+    cap and minimum included. Those used to be the same list here and a
+    different one in ``publish``, which meant the deployed slides and the
+    published caption could describe different events.
+    """
+    import shutil
+    import tempfile
+
+    from .carousel import build_slides, write_manifest
+    from .publish import build_instagram_caption
+    from .site.builder import build as build_site
+    from .text import plain_event
+
+    s = get_settings()
+    site_rows = pipeline.upcoming(days)
+    # Normalized here rather than inside the caption builder, so the slide
+    # titles, the manifest and the preview page all carry the same plain text
+    # the site does. build_site normalizes its own copy of the listing.
+    post_rows = [plain_event(e) for e in pipeline.events_for_post()]
+    history = pipeline.all_events()
+    day = _dt.date.today().isoformat()
+    span = pipeline.post_span(post_rows)
+    caption = build_instagram_caption(post_rows, site_url=s.site_url) if post_rows else ""
+
+    # Rendered ONCE, into a staging directory, then copied in after build_site
+    # has cleared the output tree. This used to render twice — the first result
+    # was deleted by build_site, and the second call omitted the subtitle, so
+    # the cover that actually shipped said "Week of ..." while the span the
+    # pipeline had computed was thrown away.
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = Path(tmp)
+        slides = (
+            build_slides(post_rows, out_dir=staged, day=day, subtitle=span) if post_rows else []
+        )
+        for sl in slides:
+            ev = next((e for e in post_rows if e["id"] == sl["event_id"]), None)
+            sl["title"] = ev["title"] if ev else "Cover"
+
+        out = build_site(
+            site_rows,
+            output,
+            all_events=history,
+            slides=slides,
+            caption=caption,
+        )
+        if slides:
+            cards = out / "cards"
+            cards.mkdir(exist_ok=True)
+            for sl in slides:
+                shutil.copy2(staged / sl["file"], cards / sl["file"])
+            write_manifest(cards, day=day, caption=caption, events=post_rows, slides=slides)
+
+    past = len(history) - len(site_rows)
+    console.print(
+        f"[green]built[/] {out} — {len(site_rows)} upcoming, {past} past kept in the calendar"
+    )
+    if slides:
+        from .publish import preflight
+
+        kinds: dict[str, int] = {}
+        for sl in slides:
+            kinds[sl["kind"]] = kinds.get(sl["kind"], 0) + 1
+        console.print(
+            "[green]carousel[/] "
+            + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items()))
+            + f" ({len(slides)} slides) for {len(post_rows)} event"
+            + ("" if len(post_rows) == 1 else "s")
+        )
+        checks = preflight(slides, caption)
+        console.print(
+            "[green]pre-flight[/] " + ", ".join(f"{c.value}/{c.limit} {c.label}" for c in checks)
+        )
+        for c in checks:
+            if not c.ok:
+                console.print(
+                    f"  [red]OVER THE LIMIT[/] {c.label}: {c.value} against "
+                    f"Instagram's {c.limit}. The post would be rejected or truncated."
+                )
+        console.print(f"[blue]preview[/] {s.site_url.rstrip('/')}/preview.html")
+    else:
+        console.print(
+            f"[yellow]no carousel[/] — fewer than {s.post_min_events} events are postable "
+            f"right now; the site is still current"
+        )
+
+
+@cli.command()
+@click.option("--site-dir", default="site_output", show_default=True)
+@click.option("--repo", default=None, help="Override the deploy URL")
+def deploy(site_dir: str, repo: str | None) -> None:
+    """Push the built site to its GitHub Pages branch."""
+    from .publish import deploy_site
+
+    s = get_settings()
+    url = repo or s.site_deploy_url
+    if not url:
+        console.print("[red]no deploy URL (set EN_SITE_DEPLOY_URL in .env or pass --repo)[/]")
+        raise SystemExit(1)
+    sha = deploy_site(site_dir, repo_url=url)
+    console.print(f"[green]deployed[/] {sha[:8]} -> {s.site_url}")
+
+
+@cli.command("publish")
+@click.option("--dry-run", is_flag=True, help="Show what would be posted")
+@click.option("--site-dir", default="site_output", show_default=True)
+@click.option("--skip-instagram", is_flag=True)
+@click.option("--skip-facebook", is_flag=True)
+@click.option(
+    "--validate", is_flag=True, help="Ask Instagram to accept each slide without posting anything"
+)
+@click.option("--force", is_flag=True, help="Post even if today is not a posting day")
+def publish_cmd(
+    dry_run: bool,
+    site_dir: str,
+    skip_instagram: bool,
+    skip_facebook: bool,
+    validate: bool,
+    force: bool,
+) -> None:
+    """Post the roundup to Instagram and the Facebook Page.
+
+    Runs on the configured posting days only. The site updates every day; the
+    social post does not, so each one has something new to say.
+
+    Publishes exactly what ``build`` deployed, read from the manifest beside the
+    slides. It deliberately does not re-derive the post: Instagram fetches every
+    slide from the public site, so a selection recomputed here could only
+    disagree with the images already sitting there. ``build`` (and a deploy)
+    must therefore have run today.
+    """
+    from .carousel import read_manifest
+    from .publish import publish_facebook_roundup, publish_instagram_carousel
+
+    s = get_settings()
+    if not force and not pipeline.is_posting_day():
+        names = ", ".join(sorted(d.strip().title() for d in s.post_days.split(",")))
+        console.print(
+            f"[yellow]not a posting day[/] (posting days: {names}) — use --force to override"
+        )
+        return
+
+    cards = Path(site_dir) / "cards"
+    today = _dt.date.today().isoformat()
+    manifest = read_manifest(cards)
+
+    if manifest is None:
+        # No manifest has two very different causes; say which.
+        if not pipeline.events_for_post():
+            console.print(
+                f"[yellow]too little to post[/] (fewer than {s.post_min_events} events within "
+                f"{s.post_max_window_days} days) — the site is still up to date"
+            )
+            return
+        console.print(f"[red]no carousel manifest in {cards}[/] — run 'equalnash build' first")
+        raise SystemExit(1)
+    if manifest.get("day") != today:
+        console.print(
+            f"[red]the deployed carousel is from {manifest.get('day')}, not {today}[/] — "
+            "run 'equalnash build' and 'equalnash deploy' before publishing"
+        )
+        raise SystemExit(1)
+
+    slides = manifest.get("slides") or []
+    caption = manifest.get("caption") or ""
+    by_id = {e["id"]: e for e in pipeline.all_events()}
+    rows = [by_id[i] for i in manifest.get("events") or [] if i in by_id]
+    if not rows or not slides:
+        console.print("[yellow]the manifest carries nothing to post[/]")
+        return
+
+    if not skip_instagram:
+        if validate:
+            from .publish import validate_instagram_carousel
+
+            console.print("[blue]asking Instagram to accept each slide (nothing is posted)[/]")
+            bad = 0
+            for name, result in validate_instagram_carousel(slides):
+                if result == "ok":
+                    console.print(f"  [green]ok[/]   {name}")
+                else:
+                    bad += 1
+                    console.print(f"  [red]FAIL[/] {name} — {result}")
+            console.print(
+                f"[{'red' if bad else 'green'}]{len(slides) - bad}/{len(slides)} slides accepted[/]"
+                + ("; containers expire on their own in 24h" if not bad else "")
+            )
+            return
+
+        media = publish_instagram_carousel(
+            rows, slides=slides, caption=caption, publish_key=today, dry_run=dry_run
+        )
+        if not dry_run:
+            if media:
+                console.print(f"[green]instagram[/] {media} ({len(slides)} slides)")
+            else:
+                console.print("[yellow]instagram: already posted today[/]")
+
+    if not skip_facebook:
+        post = publish_facebook_roundup(rows, publish_key=today, dry_run=dry_run)
+        if not dry_run:
+            if post:
+                console.print(f"[green]facebook[/] {post}")
+            else:
+                console.print("[yellow]facebook: already posted today, or no page configured[/]")
+
+
+@cli.command()
+@click.option("--apply", is_flag=True, help="Write the merges (default is a dry run)")
+def remerge(apply: bool) -> None:
+    """Re-apply the current dedup rules to events already stored.
+
+    Useful after the matching rules change: deduplication otherwise only runs
+    at extraction time, so existing rows keep the behaviour they were created
+    with.
+    """
+    pairs = pipeline.remerge(apply=apply)
+    if not pairs:
+        console.print("[green]no duplicates under the current rules[/]")
+        return
+    for keep, drop in pairs:
+        console.print(f"[yellow]merge[/] {drop['starts_at'][:16]} '{drop['title'][:44]}'")
+        console.print(f"       into {keep['starts_at'][:16]} '{keep['title'][:44]}'")
+    verb = "merged" if apply else "would merge (dry run; pass --apply)"
+    console.print(f"[blue]{len(pairs)} pair(s) {verb}[/]")
+
+
+@cli.command()
+@click.option("--limit", default=25, show_default=True)
+def submissions(limit: int) -> None:
+    """Pull event submissions posted with the submission hashtags."""
+    stats = pipeline.submissions(limit=limit)
+    tags = ", ".join("#" + t for t in stats["tags"])
+    console.print(
+        f"[green]submissions[/] {tags} -> {stats['posts']} post(s), "
+        f"{stats['candidates']} candidate(s), {stats['pending']} awaiting review "
+        f"({stats['errors']} errors"
+        + (f", {stats['skipped_own']} of our own skipped" if stats.get("skipped_own") else "")
+        + ")"
+    )
+    if stats["pending"]:
+        if pipeline.notify_if_review_needed():
+            console.print("[blue]review email sent[/]")
+        else:
+            console.print("[yellow]no SMTP configured — run 'equalnash review'[/]")
+
+
+@cli.command()
+def review() -> None:
+    """Show submissions waiting for a decision."""
+    pending = db.pending_events()
+    if not pending:
+        console.print("[green]nothing waiting for review[/]")
+        return
+    for e in pending:
+        when = e["starts_at"][:10] if e["all_day"] else e["starts_at"].replace("T", " ")
+        console.print(f"\n[bold]{e['title']}[/]")
+        console.print(f"  id         {e['id']}")
+        console.print(f"  when       {when}")
+        console.print(f"  venue      {e['venue'] or '-'}")
+        console.print(f"  address    {e['address'] or '-'}")
+        console.print(f"  cost       {e['cost'] or '-'}")
+        console.print(f"  confidence {e['confidence']:.2f}")
+        if e.get("description"):
+            console.print(f"  about      {e['description'][:160]}")
+        for p in e.get("posts", []):
+            console.print(f"  source     {p.get('permalink', '-')}")
+    console.print(
+        f"\n[blue]{len(pending)} waiting[/] — 'equalnash approve <id>' or 'equalnash reject <id>'"
+    )
+
+
+@cli.command()
+@click.argument("event_id")
+def approve(event_id: str) -> None:
+    """Publish a submitted event."""
+    matches = [e for e in db.pending_events() if e["id"].startswith(event_id)]
+    if not matches:
+        console.print(f"[red]no pending event matching {event_id}[/]")
+        raise SystemExit(1)
+    if len(matches) > 1:
+        console.print(f"[red]{event_id} matches {len(matches)} events — be more specific[/]")
+        raise SystemExit(1)
+    db.set_event_status(matches[0]["id"], "approved")
+    console.print(f"[green]approved[/] {matches[0]['title']} — live on the next build")
+
+
+@cli.command()
+@click.argument("event_id")
+def reject(event_id: str) -> None:
+    """Decline a submitted event. It is kept, never shown, never re-offered."""
+    matches = [e for e in db.pending_events() if e["id"].startswith(event_id)]
+    if not matches:
+        console.print(f"[red]no pending event matching {event_id}[/]")
+        raise SystemExit(1)
+    if len(matches) > 1:
+        console.print(f"[red]{event_id} matches {len(matches)} events — be more specific[/]")
+        raise SystemExit(1)
+    db.set_event_status(matches[0]["id"], "rejected")
+    console.print(f"[yellow]rejected[/] {matches[0]['title']}")

@@ -1,0 +1,161 @@
+"""Assemble the daily carousel: a cover slide, then one slide per event.
+
+Instagram is an image surface first, so the post has to carry real pictures.
+The organizers already make them — designed flyers with the date, time and
+address set in type — and those are better than anything generated. A collage
+was the obvious idea and the wrong one: four 4:5 flyers tiled into a square
+makes all four unreadable. A carousel keeps each one full size.
+
+Slide one is ours and carries the instruction, because Instagram will not let
+a caption hold a working link. Slides two onward are each event's own artwork,
+or a typographic slide where reuse is off or no image exists.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+import json
+from pathlib import Path
+from typing import Any
+
+from .cards import render_cover, render_event_slide
+from .config import get_settings
+from .images import ImageError, slide_from_source
+from .sources import allows_image_reuse
+
+
+def _source_image_url(event: dict[str, Any]) -> tuple[str, str]:
+    """``(url, account)`` of the first reusable image behind an event."""
+    s = get_settings()
+    if not s.reuse_source_images:
+        return "", ""
+    for post in event.get("posts", []):
+        url = (post or {}).get("media_url") or ""
+        account = (post or {}).get("account") or ""
+        if not url:
+            continue
+        if account == "submitted":
+            if not s.reuse_submission_images:
+                continue
+        elif not allows_image_reuse(account):
+            continue
+        return url, account
+    return "", ""
+
+
+def build_slides(
+    events: list[dict[str, Any]], *, out_dir: Path, day: str, headline: str = "", subtitle: str = ""
+) -> list[dict[str, Any]]:
+    """Render every slide to ``out_dir`` and describe them in order.
+
+    Returns ``[{"file", "kind", "account", "event_id"}]``. Writing to the site
+    output is not incidental: Instagram fetches each slide from a public URL
+    rather than accepting bytes, so the site must be deployed before the
+    carousel can be published.
+    """
+    s = get_settings()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    shown = events[: max(0, s.carousel_max_slides - 1)]
+
+    cover_name = f"{day}-00-cover.jpg"
+    (out_dir / cover_name).write_bytes(
+        render_cover(
+            headline=headline or "Coming up in Nashville",
+            subtitle=subtitle or _dt.date.fromisoformat(day).strftime("Week of %B %-d"),
+            count=len(events),
+        )
+    )
+    slides: list[dict[str, Any]] = [
+        {"file": cover_name, "kind": "cover", "account": "", "event_id": ""}
+    ]
+
+    for i, ev in enumerate(shown, start=1):
+        name = f"{day}-{i:02d}.jpg"
+        url, account = _source_image_url(ev)
+        kind = "source"
+        data = b""
+        if url:
+            try:
+                data = slide_from_source(url)
+            except ImageError as exc:
+                # A CDN link that has expired or a format Pillow refuses is
+                # not worth failing the post over; fall through to type.
+                print(f"[carousel] {ev['id']}: source image unusable ({exc}); using a text slide")
+                data = b""
+        if not data:
+            kind = "typographic"
+            credit = ", ".join("@" + a for a in ev.get("accounts", [])[:2])
+            data = render_event_slide(ev, credit=f"Announced by {credit}" if credit else "")
+            account = ""
+        (out_dir / name).write_bytes(data)
+        slides.append({"file": name, "kind": kind, "account": account, "event_id": ev["id"]})
+
+    return slides
+
+
+def user_tags_for(slides: list[dict[str, Any]]) -> list[list[dict]]:
+    """Per-slide account tags.
+
+    Tagging the organization on its own slide is both the right credit and
+    useful distribution: the post lands in that account's Tagged tab. Tagging
+    is undocumented for carousel children, so the client retries without tags
+    if a slide is rejected.
+    """
+    out: list[list[dict]] = []
+    for sl in slides:
+        if sl["kind"] == "source" and sl["account"]:
+            out.append([{"username": sl["account"], "x": 0.5, "y": 0.92}])
+        else:
+            out.append([])
+    return out
+
+
+#: Written next to the slides, deployed with them, and read back by `publish`.
+#: Instagram fetches every slide from the public site, so the bytes it sees are
+#: whatever `build` deployed. Re-deriving the post at publish time is therefore
+#: not a safety measure but a hazard: `build` used to render slides for
+#: `upcoming()` while `publish` built its caption from `events_for_post()`, two
+#: different event sets written to the same filenames with the deploy in
+#: between. Nothing 404s in that situation — the slides simply show the wrong
+#: events under a caption naming the right ones, each tagged to the wrong
+#: organization. The manifest makes "what was deployed" a recorded fact rather
+#: than something each command recomputes.
+MANIFEST_NAME = "manifest.json"
+
+
+def write_manifest(
+    cards_dir: Path,
+    *,
+    day: str,
+    caption: str,
+    events: list[dict[str, Any]],
+    slides: list[dict[str, Any]],
+) -> Path:
+    """Record exactly what this build put on the site, for `publish` to send."""
+    cards_dir.mkdir(parents=True, exist_ok=True)
+    path = cards_dir / MANIFEST_NAME
+    path.write_text(
+        json.dumps(
+            {
+                "day": day,
+                "caption": caption,
+                "events": [e["id"] for e in events],
+                "slides": slides,
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def read_manifest(cards_dir: Path) -> dict[str, Any] | None:
+    """The manifest `build` wrote, or None when there is none to read."""
+    path = Path(cards_dir) / MANIFEST_NAME
+    if not path.exists():
+        return None
+    try:
+        obj = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None  # a corrupt manifest is a missing one: publish refuses either way
+    return obj if isinstance(obj, dict) else None

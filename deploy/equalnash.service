@@ -1,0 +1,11 @@
+[Unit]
+Description=Equal Nashville daily event aggregation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/equalnash
+EnvironmentFile=%h/equalnash/.env
+ExecStart=%h/equalnash/scripts/run_daily.sh
+TimeoutStartSec=10800

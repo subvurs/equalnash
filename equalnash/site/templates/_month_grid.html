@@ -1,0 +1,33 @@
+{#- One month as a calendar grid. Shared by the homepage and the archive.
+
+    `anchors` picks the link target: on the homepage every marked day points at
+    that day's heading further down the same page, so the grid is a table of
+    contents rather than a second place to click through. In the archive the
+    marks point at the event pages, because there is no list below to jump to.
+-#}
+<section class="month"{% if show_label %} aria-labelledby="m-{{ grid.slug }}"{% else %} aria-label="{{ grid.label }}"{% endif %}>
+  {#- The archive's month page already carries the month as its h1, so the
+      grid does not repeat it there. -#}
+  {% if show_label %}<h2 id="m-{{ grid.slug }}">{{ grid.label }}<span class="n">{{ grid.count }} listed</span></h2>{% endif %}
+  <table class="cal">
+    <thead>
+      <tr>{% for d in weekday_names %}<th scope="col"><abbr title="{{ d.full }}">{{ d.short }}</abbr></th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for week in grid.weeks %}
+      <tr>
+        {% for cell in week %}
+        <td class="{% if not cell.day %}blank{% endif %}{% if cell.is_past %} is-past{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.events %} has-events{% endif %}">
+          {% if cell.day %}
+          <span class="daynum">{{ cell.day }}{% if cell.is_today %}<span class="sr-only"> (today)</span>{% endif %}</span>
+          {% for e in cell.events %}
+          <a class="pip" href="{% if anchors %}#{{ cell.anchor }}{% else %}{{ base_path }}/events/{{ e.id }}.html{% endif %}">{% if e.clock %}<span class="pip-time">{{ e.clock }}</span> {% endif %}{{ e.title }}</a>
+          {% endfor %}
+          {% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

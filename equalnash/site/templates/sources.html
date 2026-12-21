@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Sources | {{ config.site_name }}{% endblock %}
+{% block content %}
+<section class="intro">
+  <span class="eyebrow">{{ sources|length }} organizations</span>
+  <h1>Whose posts we read</h1>
+  <p>These are the Nashville organizations whose public Instagram posts this
+     calendar is built from. We do not speak for any of them, and every listing
+     links back to the account that announced it.</p>
+</section>
+<ul class="source-list">
+  {% for s in sources %}
+  <li><a href="https://www.instagram.com/{{ s.username }}/" rel="noopener">@{{ s.username }}</a></li>
+  {% endfor %}
+</ul>
+<p class="aside">Know an organization we should be reading? Their account has to
+   be a public Instagram professional account for the search to reach it.
+   Organizations not on this list can still put an event in front of us by
+   tagging <strong>#equalnashville</strong>, and a person reviews every one.</p>
+{% endblock %}

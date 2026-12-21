@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ month.label }} | {{ config.site_name }}{% endblock %}
+{% block description %}Community events in Nashville during {{ month.label }}.{% endblock %}
+{% block content %}
+<section class="intro">
+  <nav class="crumb"><a href="{{ base_path }}/calendar/">Archive</a> / {{ month.label }}</nav>
+  <h1>{{ month.label }}</h1>
+  <p>{{ events|length }} event{{ '' if events|length == 1 else 's' }}.{% if has_past %} Events that have already happened are set in grey.{% endif %}</p>
+</section>
+
+<div class="calendars">
+  {% with grid = grid, anchors = False, show_label = False %}{% include "_month_grid.html" %}{% endwith %}
+</div>
+
+<div class="listing">
+  {% for e in events %}
+  <article class="event{{ ' is-past' if e.is_past else '' }}" id="{{ e.id }}">
+    <p class="event-time">{{ e.date_label }}<span class="t">{{ e.time_label }}</span></p>
+    <div class="event-body">
+      <h3><a href="{{ base_path }}/events/{{ e.id }}.html">{{ e.title }}</a>{% if e.org_count > 1 %} <span class="orgs">{{ e.org_count }} orgs</span>{% endif %}</h3>
+      {% if e.venue or e.address %}
+      <p class="event-where">{{ e.venue }}{% if e.venue and e.address %}, {% endif %}{{ e.address }}</p>
+      {% endif %}
+      {% if e.description %}<p class="event-desc">{{ e.description }}</p>{% endif %}
+      <p class="event-meta">
+        {% for s in e.sources %}<a href="{{ s.permalink }}" rel="noopener">{{ s.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+        <span class="sep">/</span><a href="{{ base_path }}/events/{{ e.id }}.html">Details</a>
+        {% if e.is_past %}<span class="sep">/</span><span class="past-tag">Passed</span>{% endif %}
+      </p>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+<nav class="month-nav" aria-label="Other months">
+  {% if prev_month %}<a href="{{ base_path }}/calendar/{{ prev_month.slug }}.html">Back to {{ prev_month.label }}</a>{% endif %}
+  {% if next_month %}<a class="next" href="{{ base_path }}/calendar/{{ next_month.slug }}.html">On to {{ next_month.label }}</a>{% endif %}
+</nav>
+{% endblock %}

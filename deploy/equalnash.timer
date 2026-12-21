@@ -1,0 +1,18 @@
+[Unit]
+Description=Equal Nashville daily run
+
+[Timer]
+# 10:30 America/Chicago.
+#
+# NOT 05:30, which was the first choice and was wrong: the Quantum Curator
+# starts at 04:00 and has finished anywhere between 05:51 and 09:10 across the
+# last week, so 05:30 landed inside its heavy LLM phase every single day. The
+# SERP Shield check also runs 05:00 Sundays. 10:30 clears all of them with
+# ~80 minutes of margin on the worst observed Curator run, and run_daily.sh
+# defers anyway if the Curator is somehow still going.
+OnCalendar=*-*-* 10:30:00
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

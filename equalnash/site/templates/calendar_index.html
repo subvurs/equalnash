@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Archive | {{ config.site_name }}{% endblock %}
+{% block description %}Every community event we have listed, by month, past months included.{% endblock %}
+{% block content %}
+<section class="intro">
+  <span class="eyebrow">Archive</span>
+  <h1>Every month we have listed</h1>
+  <p>Newest first. Events stay here after they happen, so a gathering can be
+     found again once it is over.</p>
+</section>
+<ul class="month-list">
+  {% for m in months %}
+  <li>
+    <a href="{{ base_path }}/calendar/{{ m.slug }}.html">{{ m.label }}</a>
+    {% if m.upcoming %}<span class="badge">Upcoming</span>{% endif %}
+    <span class="count">{{ m.count }} event{{ '' if m.count == 1 else 's' }}</span>
+  </li>
+  {% else %}
+  <li class="no-events">Nothing listed yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}
