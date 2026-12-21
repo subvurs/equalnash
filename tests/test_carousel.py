@@ -89,6 +89,35 @@ def test_cover_is_portrait_so_flyers_are_not_cropped(tmp_path: Path):
     assert cover.size == (1080, 1350)
 
 
+def test_one_flyer_is_never_shown_twice(tmp_path: Path, monkeypatch):
+    """Two events, two different CDN URLs, the same picture behind both.
+
+    Organizers put several dates on one flyer and repost the same image under
+    new captions. The first review of a real build (2026-12-21) had three pairs
+    of byte-identical slides in ten. The second event keeps a slide, so the
+    caption and the carousel still agree, but it is a typographic one.
+    """
+    from PIL import Image
+
+    import equalnash.carousel as car
+    from equalnash.images import normalize
+
+    im = Image.new("RGB", (800, 1000), (200, 40, 40))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG")
+    same_bytes = normalize(buf.getvalue())
+    monkeypatch.setattr(car, "slide_from_source", lambda url: same_bytes)
+
+    a = _ev("a", "nashvillemlkday", "https://cdn/one.jpg")
+    b = _ev("b", "nashvillemlkday", "https://cdn/two.jpg")
+    slides = car.build_slides([a, b], out_dir=tmp_path, day=_dt.date.today().isoformat())
+
+    assert [s["kind"] for s in slides] == ["cover", "source", "typographic"]
+    assert slides[1]["sha"] != slides[2]["sha"]
+    assert slides[2]["account"] == ""  # a text slide tags nobody
+    assert len({s["sha"] for s in slides}) == len(slides)
+
+
 def test_slide_count_is_capped_for_instagram(tmp_path: Path):
     events = [_ev(f"e{i}", "nashvillemlkday") for i in range(15)]
     slides = build_slides(events, out_dir=tmp_path, day=_dt.date.today().isoformat())

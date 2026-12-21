@@ -220,8 +220,27 @@ class TestPreflight:
         from equalnash.publish import preflight
 
         checks = preflight([{"file": f"{i}.jpg"} for i in range(10)], "Hello @one and @two.")
-        assert [c.label for c in checks] == ["slides", "caption characters", "mentions"]
+        assert [c.label for c in checks] == [
+            "slides",
+            "caption characters",
+            "mentions",
+            "repeated images",
+        ]
         assert all(c.ok for c in checks)
+
+    def test_a_repeated_image_is_caught(self):
+        """The first review of a real build had three byte-identical pairs."""
+        from equalnash.publish import preflight
+
+        slides = [
+            {"file": "c.jpg", "sha": "cover"},
+            {"file": "1.jpg", "sha": "aaaa"},
+            {"file": "2.jpg", "sha": "aaaa"},
+            {"file": "3.jpg", "sha": "bbbb"},
+        ]
+        checks = {c.label: c for c in preflight(slides, "hi")}
+        assert not checks["repeated images"].ok
+        assert checks["repeated images"].value == 1
 
     def test_too_many_slides_is_caught(self):
         from equalnash.publish import preflight

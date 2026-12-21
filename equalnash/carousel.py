@@ -14,6 +14,7 @@ or a typographic slide where reuse is off or no image exists.
 from __future__ import annotations
 
 import datetime as _dt
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -58,16 +59,29 @@ def build_slides(
     shown = events[: max(0, s.carousel_max_slides - 1)]
 
     cover_name = f"{day}-00-cover.jpg"
-    (out_dir / cover_name).write_bytes(
-        render_cover(
-            headline=headline or "Coming up in Nashville",
-            subtitle=subtitle or _dt.date.fromisoformat(day).strftime("Week of %B %-d"),
-            count=len(events),
-        )
+    cover = render_cover(
+        headline=headline or "Coming up in Nashville",
+        subtitle=subtitle or _dt.date.fromisoformat(day).strftime("Week of %B %-d"),
+        count=len(events),
     )
+    (out_dir / cover_name).write_bytes(cover)
     slides: list[dict[str, Any]] = [
-        {"file": cover_name, "kind": "cover", "account": "", "event_id": ""}
+        {
+            "file": cover_name,
+            "kind": "cover",
+            "account": "",
+            "event_id": "",
+            "sha": hashlib.sha256(cover).hexdigest()[:16],
+        }
     ]
+
+    # One flyer, one slide. Organizers put several dates on one image, and
+    # repost the same image under new captions, so two events routinely share
+    # a picture. The first review of a real build (2026-12-21) had three pairs
+    # of byte-identical slides in a ten-slide carousel: a reader swiping sees
+    # the same picture again and assumes the post is broken. Hash the rendered
+    # bytes, because two different CDN URLs can serve the same image.
+    seen: dict[str, str] = {}
 
     for i, ev in enumerate(shown, start=1):
         name = f"{day}-{i:02d}.jpg"
@@ -82,13 +96,28 @@ def build_slides(
                 # not worth failing the post over; fall through to type.
                 print(f"[carousel] {ev['id']}: source image unusable ({exc}); using a text slide")
                 data = b""
+        if data:
+            digest = hashlib.sha256(data).hexdigest()
+            if digest in seen:
+                print(f"[carousel] {ev['id']}: same flyer as {seen[digest]}; using a text slide")
+                data = b""
+            else:
+                seen[digest] = ev["id"]
         if not data:
             kind = "typographic"
             credit = ", ".join("@" + a for a in ev.get("accounts", [])[:2])
             data = render_event_slide(ev, credit=f"Announced by {credit}" if credit else "")
             account = ""
         (out_dir / name).write_bytes(data)
-        slides.append({"file": name, "kind": kind, "account": account, "event_id": ev["id"]})
+        slides.append(
+            {
+                "file": name,
+                "kind": kind,
+                "account": account,
+                "event_id": ev["id"],
+                "sha": hashlib.sha256(data).hexdigest()[:16],
+            }
+        )
 
     return slides
 

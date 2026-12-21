@@ -248,10 +248,14 @@ def preflight(slides: list[dict[str, Any]], caption: str) -> list[Check]:
     They belong where the operator already is: the daily run prints them and
     says so loudly when one is breached. A number nobody reads is not a check.
     """
+    shas = [s["sha"] for s in slides if s.get("sha")]
+    repeated = len(shas) - len(set(shas))
     return [
         Check("slides", len(slides), 10),
         Check("caption characters", len(caption), IG_CAPTION_LIMIT),
         Check("mentions", len(_MENTION_RE.findall(caption)), IG_MENTION_LIMIT),
+        # Limit zero: a carousel that shows the same picture twice looks broken.
+        Check("repeated images", repeated, 0),
     ]
 
 
