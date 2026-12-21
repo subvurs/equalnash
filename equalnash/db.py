@@ -111,6 +111,14 @@ def init_db() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_ep_event ON event_posts(event_id);
 
+        CREATE TABLE IF NOT EXISTS sources (
+            username    TEXT PRIMARY KEY,
+            status      TEXT NOT NULL DEFAULT 'active',
+            note        TEXT NOT NULL DEFAULT '',
+            allow_image_reuse INTEGER NOT NULL DEFAULT 1,
+            added_at    TEXT NOT NULL
+        );
+
         CREATE TABLE IF NOT EXISTS publications (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
             kind         TEXT NOT NULL,
@@ -410,6 +418,46 @@ def record_publication(kind: str, publish_key: str, target_ref: str, payload: An
     )
     conn.commit()
     conn.close()
+
+
+# ------------------------------------------------------------- sources
+#
+# The registry in sources.py is the built-in list; this table is what a human
+# adds afterwards, so the account list can change without a code edit and a
+# deploy. A row here overrides a built-in of the same name, which is how an
+# account gets retired without deleting the record of it having been there.
+
+
+def list_source_overrides() -> list[dict[str, Any]]:
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM sources ORDER BY username").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def upsert_source(
+    username: str, *, status: str = "active", note: str = "", allow_image_reuse: bool = True
+) -> None:
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO sources (username, status, note, allow_image_reuse, added_at)"
+        " VALUES (?,?,?,?,?)"
+        " ON CONFLICT(username) DO UPDATE SET status=excluded.status, note=excluded.note,"
+        " allow_image_reuse=excluded.allow_image_reuse",
+        (username, status, note, int(allow_image_reuse), _now()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def delete_source_override(username: str) -> bool:
+    """Drop an override row. Returns whether one existed."""
+    conn = get_connection()
+    cur = conn.execute("DELETE FROM sources WHERE username=?", (username,))
+    n = cur.rowcount
+    conn.commit()
+    conn.close()
+    return n > 0
 
 
 def merge_events(keep_id: str, drop_id: str) -> None:

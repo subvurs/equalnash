@@ -39,6 +39,12 @@ plainly than promise a listing we cannot always give.
 Your account has to be a public Instagram professional account for the search
 to reach it.
 
+## Who we read
+
+The organizations whose posts this calendar is built from are listed at
+[sources](https://equalnashville.com/sources.html). If one is missing, say so
+on [@equalnash](https://www.instagram.com/equalnash/).
+
 ## Corrections
 
 If a listing is wrong, or your organization would rather not be included, the

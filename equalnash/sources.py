@@ -90,12 +90,49 @@ SOURCES: tuple[Source, ...] = (
 )
 
 
+def all_sources() -> list[Source]:
+    """The built-in registry with any database overrides applied.
+
+    ``SOURCES`` above is the list this project shipped with. Everything added
+    afterwards lives in the database, so the account list can change without a
+    code edit and a deploy, and so a human can do it without going through a
+    developer. A row in the database wins over a built-in of the same name,
+    which is how an account is retired without losing the record that it was
+    once read.
+
+    Falls back to the built-in list alone if the database cannot be reached:
+    the daily fetch must not fail because of a registry lookup, and the
+    built-ins are a safe, known-good set.
+    """
+    from . import db
+
+    try:
+        overrides = {row["username"]: row for row in db.list_source_overrides()}
+    except Exception as exc:  # a registry lookup must never stop the pipeline
+        print(f"[sources] could not read overrides ({exc}); using the built-in list")
+        return list(SOURCES)
+
+    merged: dict[str, Source] = {s.username: s for s in SOURCES}
+    for name, row in overrides.items():
+        merged[name] = Source(
+            username=name,
+            status=row["status"],
+            note=row["note"],
+            allow_image_reuse=bool(row["allow_image_reuse"]),
+        )
+    return sorted(merged.values(), key=lambda s: (s.status != "active", s.username))
+
+
+def builtin_usernames() -> set[str]:
+    return {s.username for s in SOURCES}
+
+
 def active_sources() -> list[Source]:
-    return [s for s in SOURCES if s.is_active]
+    return [s for s in all_sources() if s.is_active]
 
 
 def by_status(status: str) -> list[Source]:
-    return [s for s in SOURCES if s.status == status]
+    return [s for s in all_sources() if s.status == status]
 
 
 def is_submission(account: str) -> bool:
@@ -116,7 +153,7 @@ def credit_for(account: str) -> dict[str, str]:
 
 def allows_image_reuse(username: str) -> bool:
     """Whether this account's artwork may be reused. Unknown accounts: no."""
-    for s in SOURCES:
+    for s in all_sources():
         if s.username == username:
             return s.allow_image_reuse
     return False

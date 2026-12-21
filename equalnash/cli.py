@@ -12,7 +12,7 @@ from rich.table import Table
 
 from . import db, pipeline
 from .config import get_settings
-from .sources import SOURCES, active_sources
+from .meta_client import MetaError
 
 console = Console()
 
@@ -30,15 +30,112 @@ def init() -> None:
     console.print(f"[green]database ready:[/] {s.database_path}")
 
 
-@cli.command()
-def sources() -> None:
-    """List the account registry."""
-    t = Table("account", "status", "note")
-    for src in SOURCES:
-        colour = {"active": "green", "dormant": "yellow", "unreadable": "red"}[src.status]
-        t.add_row(src.username, f"[{colour}]{src.status}[/]", src.note)
+@cli.group(invoke_without_command=True)
+@click.pass_context
+def sources(ctx: click.Context) -> None:
+    """Show the account registry, or add and remove accounts."""
+    if ctx.invoked_subcommand is not None:
+        return
+    from .sources import all_sources, builtin_usernames
+
+    builtin = builtin_usernames()
+    t = Table("account", "status", "where from", "note")
+    rows = all_sources()
+    for src in rows:
+        colour = {"active": "green", "dormant": "yellow", "unreadable": "red"}.get(
+            src.status, "white"
+        )
+        origin = "built in" if src.username in builtin else "[cyan]added[/]"
+        t.add_row(src.username, f"[{colour}]{src.status}[/]", origin, src.note)
     console.print(t)
-    console.print(f"[blue]{len(active_sources())} active of {len(SOURCES)}[/]")
+    n_active = len([s for s in rows if s.is_active])
+    console.print(f"[blue]{n_active} active of {len(rows)}[/]")
+
+
+def _check_account(username: str) -> tuple[bool, str]:
+    """Ask Instagram whether we can actually read this account.
+
+    Done before anything is stored. Six of the original 34 accounts could not
+    be read at all (code 110: not a professional account, or renamed), and a
+    registry that accepts those just produces a silent gap in tomorrow's run.
+    """
+    read = pipeline.make_client().read_account(username, limit=1)
+    if not read.ok:
+        return False, f"{read.error_code}: {read.error[:90]}"
+    return True, f"{read.followers} followers, {read.media_count} posts"
+
+
+@sources.command("add")
+@click.argument("username")
+@click.option("--note", default="", help="Short descriptor of what the organization does")
+@click.option(
+    "--no-image-reuse", is_flag=True, help="Never reuse this account's artwork on a slide"
+)
+@click.option("--skip-check", is_flag=True, help="Store it without asking Instagram first")
+def sources_add(username: str, note: str, no_image_reuse: bool, skip_check: bool) -> None:
+    """Add an account to the registry. Takes effect on the next run."""
+    username = username.strip().lstrip("@").lower()
+    if not username:
+        console.print("[red]no username given[/]")
+        raise SystemExit(1)
+
+    if skip_check:
+        console.print("[yellow]not checking with Instagram (--skip-check)[/]")
+    else:
+        try:
+            ok, detail = _check_account(username)
+        except MetaError as exc:
+            console.print(f"[red]could not reach Instagram:[/] {exc}")
+            raise SystemExit(1) from exc
+        if not ok:
+            console.print(f"[red]@{username} cannot be read[/] - {detail}")
+            console.print(
+                "  The account has to be a public Instagram [bold]professional[/] account.\n"
+                "  If you are sure, re-run with --skip-check."
+            )
+            raise SystemExit(1)
+        console.print(f"[green]@{username} is readable[/] - {detail}")
+
+    db.upsert_source(username, status="active", note=note, allow_image_reuse=not no_image_reuse)
+    console.print(
+        f"[green]added[/] @{username}" + (" (artwork will not be reused)" if no_image_reuse else "")
+    )
+    console.print("[blue]it will be read on the next fetch[/]")
+
+
+@sources.command("remove")
+@click.argument("username")
+@click.option(
+    "--forget",
+    is_flag=True,
+    help="Drop the override row entirely instead of marking the account dormant",
+)
+def sources_remove(username: str, forget: bool) -> None:
+    """Stop reading an account.
+
+    A built-in account is marked dormant rather than deleted, so the record of
+    having read it survives. --forget drops an added account outright.
+    """
+    from .sources import builtin_usernames
+
+    username = username.strip().lstrip("@").lower()
+    builtin = username in builtin_usernames()
+
+    if forget and not builtin:
+        if db.delete_source_override(username):
+            console.print(f"[yellow]forgotten[/] @{username}")
+        else:
+            console.print(f"[red]@{username} was not an added account[/]")
+            raise SystemExit(1)
+        return
+
+    if forget and builtin:
+        console.print(
+            f"[yellow]@{username} is built in[/], so it cannot be forgotten; "
+            "marking it dormant instead"
+        )
+    db.upsert_source(username, status="dormant", note="retired by hand")
+    console.print(f"[yellow]dormant[/] @{username} - it will not be read from the next run")
 
 
 @cli.command()
