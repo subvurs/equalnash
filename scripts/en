@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Run an equalnash command against the LIVE database.
+#
+# The database lives on the box that runs the daily job, not on a laptop, and
+# deploy_k11.sh excludes data/ on purpose so the two never overwrite each
+# other. That means a state-changing command typed locally writes to a stale
+# local copy that nothing reads: it prints "added" and changes nothing.
+#
+# This runs the command where the data actually is.
+#
+#   ./scripts/en sources
+#   ./scripts/en sources add middletnpride --note "LGBTQ community events"
+#   ./scripts/en review
+#
+# Set EN_DEPLOY_TARGET to user@host. An alias is worth it:
+#   alias en='~/Desktop/equalnash/scripts/en'
+set -euo pipefail
+
+TARGET="${EN_DEPLOY_TARGET:?set EN_DEPLOY_TARGET to user@host before running}"
+REMOTE_DIR="${EN_REMOTE_DIR:-~/equalnash}"
+
+if [ "$#" -eq 0 ]; then
+    echo "usage: $(basename "$0") <equalnash command> [args...]" >&2
+    exit 2
+fi
+
+# %q quotes each argument so notes with spaces survive the trip through ssh.
+ARGS=$(printf '%q ' "$@")
+
+exec ssh -o ConnectTimeout=10 "$TARGET" \
+    "cd $REMOTE_DIR && set -a && . ./.env && set +a && exec .venv/bin/equalnash $ARGS"
