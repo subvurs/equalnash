@@ -416,6 +416,55 @@ def publish_cmd(
                 console.print("[yellow]facebook: already posted today, or no page configured[/]")
 
 
+def _resolve_event(events: list[dict], prefix: str, role: str) -> dict:
+    matches = [e for e in events if e["id"].startswith(prefix)]
+    if not matches:
+        console.print(f"[red]no event matching {prefix} ({role})[/]")
+        raise SystemExit(1)
+    if len(matches) > 1:
+        console.print(f"[red]{prefix} matches {len(matches)} events ({role}) - be more specific[/]")
+        raise SystemExit(1)
+    return matches[0]
+
+
+def _describe(e: dict) -> str:
+    when = e["starts_at"][:10] if e["all_day"] else e["starts_at"].replace("T", " ")
+    who = ", ".join("@" + a for a in e["accounts"][:3])
+    return f"{when}  {e['title'][:48]}  [{e['venue'][:28]}]  {who}"
+
+
+@cli.command()
+@click.argument("keep")
+@click.argument("drop")
+@click.option("--dry-run", is_flag=True, help="Show both events and stop")
+def merge(keep: str, drop: str, dry_run: bool) -> None:
+    """Fold DROP into KEEP: one gathering that was stored as two events.
+
+    For the cases the matcher cannot decide on its own. The two seen first, on
+    2026-12-21: an organizer announced a service for Wednesday and then posted
+    twice more moving it to Thursday, which to the matcher is two events a day
+    apart; and one citywide day of prayer announced under two titles that
+    shared too few words. KEEP's date and title survive. DROP's posts move over
+    so every account that announced it stays credited, and DROP's details fill
+    any gaps in KEEP.
+    """
+    events = db.list_events(publishable_only=False)
+    k = _resolve_event(events, keep, "keep")
+    d = _resolve_event(events, drop, "drop")
+    if k["id"] == d["id"]:
+        console.print("[red]keep and drop are the same event[/]")
+        raise SystemExit(1)
+    console.print(f"  keep  {k['id']}  {_describe(k)}")
+    console.print(f"  drop  {d['id']}  {_describe(d)}")
+    if dry_run:
+        console.print("[yellow]dry run - nothing changed[/]")
+        return
+    db.merge_events(k["id"], d["id"])
+    merged = next(e for e in db.list_events(publishable_only=False) if e["id"] == k["id"])
+    console.print(f"[green]merged[/] - now {len(merged['posts'])} post(s) from {_describe(merged)}")
+    console.print("[blue]the site and the next post pick it up on the next build[/]")
+
+
 @cli.command()
 @click.option("--apply", is_flag=True, help="Write the merges (default is a dry run)")
 def remerge(apply: bool) -> None:

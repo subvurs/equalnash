@@ -182,3 +182,56 @@ def test_the_listing_marks_which_accounts_were_added(store, monkeypatch):
     assert r.exit_code == 0
     assert "brandnew" in r.output
     assert "added" in r.output
+
+
+# -------------------------------------------------------------------- merge
+
+
+def _ev_row(eid: str, day: str, title: str, account: str, *, time: str = "18:30", venue="V"):
+    db.upsert_event(
+        {
+            "id": eid,
+            "title": title,
+            "starts_at": f"{day}T{time}",
+            "ends_at": None,
+            "all_day": 0,
+            "venue": venue,
+            "address": "",
+            "description": "",
+            "cost": "",
+            "registration_url": "",
+            "confidence": 0.9,
+            "status": "draft",
+        },
+        [(f"p-{eid}", account)],
+    )
+
+
+def test_merge_keeps_the_kept_date_and_moves_the_provenance(store):
+    """The organizer moved a service from Wednesday to Thursday; keep Thursday."""
+    _ev_row("wed", "2027-01-13", "MLK Week Worship Service", "nashvillemlkday")
+    _ev_row("thu", "2027-01-14", "MLK Week Worship", "nashvillemlkday")
+    r = CliRunner().invoke(cli, ["merge", "thu", "wed"])
+    assert r.exit_code == 0, r.output
+    ids = {e["id"]: e for e in db.list_events(publishable_only=False)}
+    assert "wed" not in ids
+    assert ids["thu"]["starts_at"].startswith("2027-01-14")
+    assert {p["post_id"] for p in ids["thu"]["posts"]} == {"p-thu", "p-wed"}
+
+
+def test_merge_dry_run_changes_nothing(store):
+    _ev_row("a", "2027-01-11", "Day of Prayer", "nashvillemlkday")
+    _ev_row("b", "2027-01-11", "Citywide Day of Prayer", "nashvillemlkday")
+    r = CliRunner().invoke(cli, ["merge", "a", "b", "--dry-run"])
+    assert r.exit_code == 0 and "dry run" in r.output
+    assert {e["id"] for e in db.list_events()} == {"a", "b"}
+
+
+def test_merge_refuses_an_unknown_or_ambiguous_id(store):
+    _ev_row("abc1", "2027-01-11", "One", "tnjustice")
+    _ev_row("abc2", "2027-01-11", "Two", "tnjustice")
+    assert CliRunner().invoke(cli, ["merge", "abc1", "zzz"]).exit_code == 1
+    r = CliRunner().invoke(cli, ["merge", "abc", "abc1"])
+    assert r.exit_code == 1 and "matches 2" in r.output
+    assert CliRunner().invoke(cli, ["merge", "abc1", "abc1"]).exit_code == 1
+    assert {e["id"] for e in db.list_events()} == {"abc1", "abc2"}
