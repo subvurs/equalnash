@@ -142,9 +142,10 @@ def request(
         site_url=s.site_url,
         mailbox=s.smtp_email,
     )
-    if not notify.send(subject, body):
+    message_id = notify.send(subject, body)
+    if not message_id:
         return None
-    db.record_approval_request(day, ref)
+    db.record_approval_request(day, ref, message_id)
     return ref
 
 
@@ -160,10 +161,13 @@ def strip_quoted(text: str) -> str:
 
 
 def parse_reply(text: str) -> str | None:
-    """``"approve"``, ``"skip"`` or None, from the reply's own words only.
+    """``"approve"``, ``"skip"`` or None, from the FIRST line the sender wrote.
 
-    The quoted original says "Reply APPROVE" in it, so the quote has to go
-    before anything is read, or every reply would approve.
+    First line only, deliberately. An earlier version fell back to searching
+    the whole reply, and the request mail itself says "Reply APPROVE to send
+    it" a few lines down; when the request and the reply share a mailbox, the
+    request was read back as an approval of itself. The quoted original is
+    stripped first for the same reason.
     """
     own = strip_quoted(text or "")
     if not own:
@@ -172,11 +176,6 @@ def parse_reply(text: str) -> str | None:
     if _APPROVE.search(first):
         return "approve"
     if _SKIP.search(first):
-        return "skip"
-    # Fall back to the whole of the reply's own text, same order.
-    if _APPROVE.search(own):
-        return "approve"
-    if _SKIP.search(own):
         return "skip"
     return None
 
@@ -205,50 +204,78 @@ def _header(msg: email.message.Message, name: str) -> str:
         return raw
 
 
-def fetch_replies_imap(ref: str) -> list[tuple[str, str, str]]:
-    """``[(from, subject, text)]`` for unread mail mentioning ``ref``.
+Candidate = dict[str, str]
 
-    Marks each one read so it is acted on once. Gmail IMAP, same credentials
-    as SMTP.
+
+def fetch_replies_imap(ref: str) -> list[Candidate]:
+    """Every INBOX message whose subject carries ``ref``, headers and text.
+
+    Read with PEEK: nothing in the mailbox is marked read or otherwise touched.
+    The decision is recorded in the database, and the checker stops reading
+    once a day is decided, so the mailbox needs no bookkeeping of ours.
     """
     s = get_settings()
-    out: list[tuple[str, str, str]] = []
+    out: list[Candidate] = []
     with imaplib.IMAP4_SSL(s.imap_host, s.imap_port) as box:
         box.login(s.smtp_email, s.smtp_app_password)
-        box.select("INBOX")
-        status, data = box.search(None, "UNSEEN", "SUBJECT", f'"ref {ref}"')
+        box.select("INBOX", readonly=True)
+        status, data = box.search(None, "SUBJECT", f'"ref {ref}"')
         if status != "OK":
             return out
         for num in (data[0] or b"").split():
-            status, parts = box.fetch(num, "(RFC822)")
+            status, parts = box.fetch(num, "(BODY.PEEK[])")
             if status != "OK" or not parts or not isinstance(parts[0], tuple):
                 continue
             msg = email.message_from_bytes(parts[0][1])
-            out.append((_addr(_header(msg, "From")), _header(msg, "Subject"), _text_of(msg)))
-            box.store(num, "+FLAGS", "\\Seen")
+            out.append(
+                {
+                    "from": _addr(_header(msg, "From")),
+                    "subject": _header(msg, "Subject"),
+                    "text": _text_of(msg),
+                    "message_id": (msg.get("Message-ID") or "").strip(),
+                    "in_reply_to": (msg.get("In-Reply-To") or "").strip(),
+                    "references": (msg.get("References") or "").strip(),
+                }
+            )
     return out
 
 
 def check_inbox(
     ref: str,
+    request_message_id: str,
     *,
-    fetch: Callable[[str], list[tuple[str, str, str]]] | None = None,
+    fetch: Callable[[str], list[Candidate]] | None = None,
 ) -> tuple[str | None, str]:
     """``(decision, from)`` for the first valid reply, or ``(None, "")``.
 
-    A reply is valid only if it is from the approver, carries the ref in its
-    subject, and says something. ``fetch`` is injectable for tests; it is
-    resolved at call time rather than bound as a default, so a patched module
-    attribute is honoured.
+    Valid means all of: from the approver; the ref still in the subject; it is
+    a *reply to the request*, i.e. its In-Reply-To or References names the
+    request's Message-ID and it is not the request itself; and its first line
+    says APPROVE or SKIP.
+
+    The reply-to check is the one that matters. The approver and the mailbox
+    are usually the same Gmail account, so the request lands in the very inbox
+    the checker reads, from the approver's own address, with the ref in its
+    subject and the word APPROVE in its body. Without this check the gate
+    approved its own request ten minutes after sending it. ``fetch`` is
+    injectable for tests and resolved at call time.
     """
     s = get_settings()
     fetch = fetch or fetch_replies_imap
-    for sender, subject, text in fetch(ref):
-        if (sender or "").strip().lower() != s.approver_email:
+    for m in fetch(ref):
+        if (m.get("from") or "").strip().lower() != s.approver_email:
             continue
-        if f"ref {ref}" not in subject:
+        if f"ref {ref}" not in (m.get("subject") or ""):
             continue
-        decision = parse_reply(text)
+        if request_message_id and m.get("message_id") == request_message_id:
+            continue  # the request we sent, not an answer to it
+        threaded = f"{m.get('in_reply_to', '')} {m.get('references', '')}"
+        if request_message_id:
+            if request_message_id not in threaded:
+                continue
+        elif not threaded.strip():
+            continue  # no request id on file: at least insist it is a reply to something
+        decision = parse_reply(m.get("text") or "")
         if decision:
-            return decision, sender
+            return decision, m["from"]
     return None, ""

@@ -527,7 +527,8 @@ def merge(keep: str, drop: str, dry_run: bool) -> None:
 @cli.command()
 @click.option("--site-dir", default="site_output", show_default=True)
 @click.option("--status", "show_status", is_flag=True, help="Show today's request and stop")
-def approvals(site_dir: str, show_status: bool) -> None:
+@click.option("--void", is_flag=True, help="Forget today's request so the next run asks again")
+def approvals(site_dir: str, show_status: bool, void: bool) -> None:
     """Read the inbox for a reply to today's approval request, and act on it.
 
     Runs every ten minutes from its own timer. Cheap when nothing is pending:
@@ -538,6 +539,13 @@ def approvals(site_dir: str, show_status: bool) -> None:
     from .carousel import read_manifest
 
     today = _dt.date.today().isoformat()
+    if void:
+        console.print(
+            "[yellow]voided today's request[/]"
+            if db.delete_approval(today)
+            else "[blue]nothing to void[/]"
+        )
+        return
     ap = db.get_approval(today)
     if ap is None:
         console.print("[blue]no approval request today[/]")
@@ -553,7 +561,7 @@ def approvals(site_dir: str, show_status: bool) -> None:
 
     if not ap["decision"]:
         try:
-            decision, who = approval.check_inbox(ap["ref"])
+            decision, who = approval.check_inbox(ap["ref"], ap.get("message_id") or "")
         except Exception as exc:  # IMAP down is a retry in ten minutes, not a failure
             console.print(f"[yellow]could not read the inbox:[/] {exc}")
             return

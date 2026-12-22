@@ -77,6 +77,14 @@ class TestParseReply:
         assert approval.parse_reply("") is None
         assert approval.parse_reply("Thanks, will look later") is None
 
+    def test_the_request_body_itself_does_not_approve(self):
+        """ "Reply APPROVE to send it" a few lines down is instruction, not consent."""
+        body = (
+            "The Monday post is built and waiting.\n\n"
+            "Reply APPROVE to send it. Reply SKIP to hold it."
+        )
+        assert approval.parse_reply(body) is None
+
     def test_the_first_line_wins(self):
         """ "APPROVE... actually no, skip" is ambiguous; the first word said rules."""
         assert approval.parse_reply("APPROVE\nhmm maybe skip") == "approve"
@@ -85,29 +93,104 @@ class TestParseReply:
 # -------------------------------------------------------------- inbox check
 
 
+def _msg(sender, subject, text, *, message_id="<reply-1@x>", in_reply_to="", references=""):
+    return {
+        "from": sender,
+        "subject": subject,
+        "text": text,
+        "message_id": message_id,
+        "in_reply_to": in_reply_to,
+        "references": references,
+    }
+
+
+REQ = "<req-abc@equalnashville.com>"
+
+
 class TestCheckInbox:
     def test_only_the_approver_can_decide(self, store):
         ref = "ABC234"
-        subject = approval.subject_for(TODAY, ref)
+        subject = "Re: " + approval.subject_for(TODAY, ref)
         replies = [
-            ("stranger@example.com", "Re: " + subject, "APPROVE"),
-            ("mark@example.com", "Re: " + subject, "APPROVE"),
+            _msg("stranger@example.com", subject, "APPROVE", in_reply_to=REQ),
+            _msg("mark@example.com", subject, "APPROVE", in_reply_to=REQ),
         ]
-        assert approval.check_inbox(ref, fetch=lambda r: replies) == ("approve", "mark@example.com")
+        assert approval.check_inbox(ref, REQ, fetch=lambda r: replies) == (
+            "approve",
+            "mark@example.com",
+        )
 
     def test_a_stranger_alone_is_ignored(self, store):
         ref = "ABC234"
-        replies = [("stranger@example.com", "Re: " + approval.subject_for(TODAY, ref), "APPROVE")]
-        assert approval.check_inbox(ref, fetch=lambda r: replies) == (None, "")
+        replies = [
+            _msg(
+                "stranger@example.com",
+                "Re: " + approval.subject_for(TODAY, ref),
+                "APPROVE",
+                in_reply_to=REQ,
+            )
+        ]
+        assert approval.check_inbox(ref, REQ, fetch=lambda r: replies) == (None, "")
 
     def test_the_wrong_reference_is_ignored(self, store):
-        replies = [("mark@example.com", "Re: ... (ref ZZZ999)", "APPROVE")]
-        assert approval.check_inbox("ABC234", fetch=lambda r: replies) == (None, "")
+        replies = [_msg("mark@example.com", "Re: ... (ref ZZZ999)", "APPROVE", in_reply_to=REQ)]
+        assert approval.check_inbox("ABC234", REQ, fetch=lambda r: replies) == (None, "")
 
     def test_the_approver_is_matched_case_insensitively(self, store):
         ref = "ABC234"
-        replies = [("Mark@Example.com", "Re: " + approval.subject_for(TODAY, ref), "approve")]
-        assert approval.check_inbox(ref, fetch=lambda r: replies)[0] == "approve"
+        replies = [
+            _msg(
+                "Mark@Example.com",
+                "Re: " + approval.subject_for(TODAY, ref),
+                "approve",
+                in_reply_to=REQ,
+            )
+        ]
+        assert approval.check_inbox(ref, REQ, fetch=lambda r: replies)[0] == "approve"
+
+    def test_the_request_itself_is_never_an_approval(self, store, monkeypatch):
+        """The production scenario that got through on 2026-12-21.
+
+        Approver and mailbox are the same Gmail account, so the request sits
+        in the inbox the checker reads: from the approver, ref in the subject,
+        the word APPROVE in the body. Only the thread headers tell it apart.
+        """
+        monkeypatch.setenv("EN_REVIEW_NOTIFY_EMAIL", "box@example.com")
+        get_settings.cache_clear()
+        ref = "ABC234"
+        subject, body = approval.compose(
+            day=TODAY,
+            ref=ref,
+            manifest={"events": ["a", "b"], "slides": [], "caption": "Community events."},
+            checks=[],
+            flags=[],
+            site_url="https://x",
+            mailbox="box@example.com",
+        )
+        request_in_inbox = _msg("box@example.com", subject, body, message_id=REQ)
+        assert approval.check_inbox(ref, REQ, fetch=lambda r: [request_in_inbox]) == (None, "")
+        # And the approver's actual reply, in the same mailbox, does count.
+        real_reply = _msg("box@example.com", "Re: " + subject, "APPROVE", in_reply_to=REQ)
+        assert (
+            approval.check_inbox(ref, REQ, fetch=lambda r: [request_in_inbox, real_reply])[0]
+            == "approve"
+        )
+
+    def test_a_message_that_is_not_a_reply_to_the_request_is_ignored(self, store):
+        """Right address, right ref, says APPROVE, but threaded to nothing."""
+        ref = "ABC234"
+        loose = _msg("mark@example.com", "Re: " + approval.subject_for(TODAY, ref), "APPROVE")
+        assert approval.check_inbox(ref, REQ, fetch=lambda r: [loose]) == (None, "")
+
+    def test_references_header_counts_as_threading_too(self, store):
+        ref = "ABC234"
+        m = _msg(
+            "mark@example.com",
+            "Re: " + approval.subject_for(TODAY, ref),
+            "APPROVE",
+            references=f"<x@y> {REQ}",
+        )
+        assert approval.check_inbox(ref, REQ, fetch=lambda r: [m])[0] == "approve"
 
 
 # ------------------------------------------------------------- duplicates
@@ -222,7 +305,9 @@ def built(store, tmp_path, monkeypatch):
     assert CliRunner().invoke(cli, ["build", "--output", str(out)]).exit_code == 0
 
     sent: list[tuple[str, str]] = []
-    monkeypatch.setattr(notify, "send", lambda subject, body: sent.append((subject, body)) or True)
+    monkeypatch.setattr(
+        notify, "send", lambda subject, body: sent.append((subject, body)) or "<req-test@x>"
+    )
     posted: list[str] = []
     import equalnash.publish as pub
 
@@ -273,7 +358,14 @@ def test_a_second_run_does_not_email_again(built):
 def test_an_approve_reply_posts(built, monkeypatch):
     _publish(built["out"])
     ap = db.get_approval(TODAY)
-    reply = [("mark@example.com", "Re: " + approval.subject_for(TODAY, ap["ref"]), "APPROVE")]
+    reply = [
+        _msg(
+            "mark@example.com",
+            "Re: " + approval.subject_for(TODAY, ap["ref"]),
+            "APPROVE",
+            in_reply_to="<req-test@x>",
+        )
+    ]
     monkeypatch.setattr(approval, "fetch_replies_imap", lambda ref: reply)
     r = CliRunner().invoke(cli, ["approvals", "--site-dir", str(built["out"])])
     assert r.exit_code == 0, r.output
@@ -285,7 +377,14 @@ def test_an_approve_reply_posts(built, monkeypatch):
 def test_a_skip_reply_holds_and_the_run_stays_held(built, monkeypatch):
     _publish(built["out"])
     ap = db.get_approval(TODAY)
-    reply = [("mark@example.com", "Re: " + approval.subject_for(TODAY, ap["ref"]), "SKIP")]
+    reply = [
+        _msg(
+            "mark@example.com",
+            "Re: " + approval.subject_for(TODAY, ap["ref"]),
+            "SKIP",
+            in_reply_to="<req-test@x>",
+        )
+    ]
     monkeypatch.setattr(approval, "fetch_replies_imap", lambda ref: reply)
     CliRunner().invoke(cli, ["approvals", "--site-dir", str(built["out"])])
     assert built["posted"] == []
@@ -348,7 +447,7 @@ def test_a_dry_run_never_requests_approval(built):
 
 
 def test_a_failed_email_records_nothing(built, monkeypatch):
-    monkeypatch.setattr(notify, "send", lambda subject, body: False)
+    monkeypatch.setattr(notify, "send", lambda subject, body: None)
     r = _publish(built["out"])
     assert r.exit_code == 1 and "could not send" in r.output
     assert db.get_approval(TODAY) is None
@@ -379,7 +478,7 @@ def test_the_email_names_probable_duplicates(store, tmp_path, monkeypatch):
     out = tmp_path / "site"
     assert CliRunner().invoke(cli, ["build", "--output", str(out)]).exit_code == 0
     sent = []
-    monkeypatch.setattr(notify, "send", lambda subject, body: sent.append(body) or True)
+    monkeypatch.setattr(notify, "send", lambda subject, body: sent.append(body) or "<req@x>")
     assert _publish(out).exit_code == 0
     assert "POSSIBLE DUPLICATES" in sent[0]
     assert "en merge" in sent[0]
@@ -390,7 +489,14 @@ def test_an_approve_cannot_post_while_publishing_is_off(built, monkeypatch):
     """The master switch is honoured at the last step, from the timer's path too."""
     _publish(built["out"])
     ap = db.get_approval(TODAY)
-    reply = [("mark@example.com", "Re: " + approval.subject_for(TODAY, ap["ref"]), "APPROVE")]
+    reply = [
+        _msg(
+            "mark@example.com",
+            "Re: " + approval.subject_for(TODAY, ap["ref"]),
+            "APPROVE",
+            in_reply_to="<req-test@x>",
+        )
+    ]
     monkeypatch.setattr(approval, "fetch_replies_imap", lambda ref: reply)
     monkeypatch.setenv("EN_PUBLISH_ENABLED", "false")
     get_settings.cache_clear()
@@ -399,3 +505,28 @@ def test_an_approve_cannot_post_while_publishing_is_off(built, monkeypatch):
     assert "publishing is off" in r.output
     assert built["posted"] == []
     assert db.get_approval(TODAY)["decision"] == "approve"  # the reply is still recorded
+
+
+def test_the_stored_request_id_is_what_the_checker_matches_against(built, monkeypatch):
+    """A reply threaded to some other mail does not approve this request."""
+    _publish(built["out"])
+    ap = db.get_approval(TODAY)
+    assert ap["message_id"] == "<req-test@x>"
+    wrong_thread = [
+        _msg(
+            "mark@example.com",
+            "Re: " + approval.subject_for(TODAY, ap["ref"]),
+            "APPROVE",
+            in_reply_to="<other@x>",
+        )
+    ]
+    monkeypatch.setattr(approval, "fetch_replies_imap", lambda ref: wrong_thread)
+    r = CliRunner().invoke(cli, ["approvals", "--site-dir", str(built["out"])])
+    assert "still waiting" in r.output and built["posted"] == []
+
+
+def test_void_forgets_todays_request(built):
+    _publish(built["out"])
+    assert db.get_approval(TODAY) is not None
+    r = CliRunner().invoke(cli, ["approvals", "--void"])
+    assert "voided" in r.output and db.get_approval(TODAY) is None

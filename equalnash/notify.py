@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as _dt
 import smtplib
 from email.message import EmailMessage
+from email.utils import make_msgid
 from typing import Any
 
 from .config import get_settings
@@ -20,28 +21,34 @@ def _recipient() -> str:
     return s.review_notify_email or s.smtp_email
 
 
-def send(subject: str, body: str) -> bool:
-    """Send one plain-text mail. Returns False when SMTP is not configured.
+def send(subject: str, body: str) -> str | None:
+    """Send one plain-text mail. Returns its Message-ID, or None if not sent.
+
+    The Message-ID is ours, not the server's, so a reply's In-Reply-To can be
+    matched against it. That is how the approval checker tells a reply from
+    the request it sent, which matters because both can come from the same
+    mailbox.
 
     Never raises: a mail outage must not fail the pipeline run that produced
     the thing worth mailing about.
     """
     s = get_settings()
     if not s.has_smtp:
-        return False
+        return None
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = f"Equal Nashville <{s.smtp_email}>"
     msg["To"] = _recipient()
+    msg["Message-ID"] = make_msgid(domain="equalnashville.com")
     msg.set_content(body)
     try:
         with smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=30) as smtp:
             smtp.login(s.smtp_email, s.smtp_app_password)
             smtp.send_message(msg)
-        return True
+        return msg["Message-ID"]
     except (OSError, smtplib.SMTPException) as exc:
         print(f"[notify] email failed: {exc}")
-        return False
+        return None
 
 
 def review_request(pending: list[dict[str, Any]], *, token_days: int | None = None) -> bool:
@@ -93,14 +100,16 @@ def review_request(pending: list[dict[str, Any]], *, token_days: int | None = No
         f"[Equal Nashville] {len(pending)} event submission"
         f"{'' if len(pending) == 1 else 's'} to review"
     )
-    return send(subject, "\n".join(lines))
+    return bool(send(subject, "\n".join(lines)))
 
 
 def credential_warning(days: int, message: str) -> bool:
-    return send(
-        f"[Equal Nashville] Instagram access expires in {days} days",
-        f"{message}\n\nRenew: Graph API Explorer -> Access Token Debugger ->\n"
-        f"Extend Access Token -> me/accounts -> copy the Page token into\n"
-        f"~/equalnash/.env as EN_META_PAGE_TOKEN.\n\n"
-        f"Checked {_dt.datetime.now(_dt.UTC):%Y-%m-%d %H:%M UTC}.",
+    return bool(
+        send(
+            f"[Equal Nashville] Instagram access expires in {days} days",
+            f"{message}\n\nRenew: Graph API Explorer -> Access Token Debugger ->\n"
+            f"Extend Access Token -> me/accounts -> copy the Page token into\n"
+            f"~/equalnash/.env as EN_META_PAGE_TOKEN.\n\n"
+            f"Checked {_dt.datetime.now(_dt.UTC):%Y-%m-%d %H:%M UTC}.",
+        )
     )

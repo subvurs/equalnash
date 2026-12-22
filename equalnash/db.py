@@ -125,7 +125,8 @@ def init_db() -> None:
             requested_at TEXT NOT NULL,
             decision     TEXT,
             decided_at   TEXT,
-            decided_by   TEXT DEFAULT ''
+            decided_by   TEXT DEFAULT '',
+            message_id   TEXT DEFAULT ''
         );
 
         CREATE TABLE IF NOT EXISTS publications (
@@ -139,6 +140,13 @@ def init_db() -> None:
         );
         """
     )
+    # Migration for approvals tables created before message_id existed.
+    try:
+        conn.execute("ALTER TABLE approvals ADD COLUMN message_id TEXT DEFAULT ''")
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass  # column already present
+
     # Migration for databases created before media_url existed.
     try:
         conn.execute("ALTER TABLE ig_posts ADD COLUMN media_url TEXT DEFAULT ''")
@@ -443,11 +451,11 @@ def get_approval(day: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def record_approval_request(day: str, ref: str) -> None:
+def record_approval_request(day: str, ref: str, message_id: str = "") -> None:
     conn = get_connection()
     conn.execute(
-        "INSERT OR IGNORE INTO approvals (day, ref, requested_at) VALUES (?,?,?)",
-        (day, ref, _now()),
+        "INSERT OR IGNORE INTO approvals (day, ref, requested_at, message_id) VALUES (?,?,?,?)",
+        (day, ref, _now(), message_id),
     )
     conn.commit()
     conn.close()
@@ -491,6 +499,15 @@ def upsert_source(
     )
     conn.commit()
     conn.close()
+
+
+def delete_approval(day: str) -> bool:
+    """Drop a day's request, e.g. one recorded by a bug. Returns whether it existed."""
+    conn = get_connection()
+    n = conn.execute("DELETE FROM approvals WHERE day=?", (day,)).rowcount
+    conn.commit()
+    conn.close()
+    return n > 0
 
 
 def delete_source_override(username: str) -> bool:
