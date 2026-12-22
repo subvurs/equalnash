@@ -433,6 +433,11 @@ def build(
     )
 
     shutil.copytree(STATIC, out / "static")
+    # The share card the Open Graph tags point at. Rendered, not checked in,
+    # so it always matches the tagline in config.
+    from ..cards import render_og
+
+    (out / "static" / "og.jpg").write_bytes(render_og(tagline=s.site_tagline))
 
     # GitHub Pages: no Jekyll processing, and the custom domain if configured.
     (out / ".nojekyll").write_text("")

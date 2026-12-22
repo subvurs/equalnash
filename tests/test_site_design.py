@@ -360,3 +360,21 @@ def test_the_sources_page_does_not_publish_the_registry_notes(site):
         assert note not in page, f"sources page publishes an internal note: {note!r}"
     # The accounts themselves are still listed.
     assert "@tnjustice" in page
+
+
+def test_every_page_carries_open_graph_tags_pointing_at_a_real_card(site):
+    """A link to the site unfurls into a card on Facebook and elsewhere.
+
+    The first Facebook post went out with no preview: the publisher attached
+    the URL, but the page had no og: tags, so there was nothing to build a card
+    from.
+    """
+    for name, html in _all_html(site).items():
+        assert 'property="og:title"' in html, name
+        assert 'property="og:description"' in html, name
+        assert 'content="https://equalnashville.com/static/og.jpg"' in html, name
+    card = site / "static" / "og.jpg"
+    assert card.exists()
+    from PIL import Image
+
+    assert Image.open(card).size == (1200, 630)

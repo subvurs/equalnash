@@ -89,6 +89,9 @@ class Settings(BaseSettings):
     # irreversible, and @equalnash is a new account with no posting history.
     # Flip to true in .env once a human has reviewed a dry-run caption.
     publish_enabled: bool = Field(default=False)
+    # Facebook gets a text post with a link alongside the Instagram carousel.
+    # Off when the Page is not the point; the Instagram post is unaffected.
+    publish_facebook: bool = Field(default=True)
 
     # --- Approval gate ----------------------------------------------------
     # On a posting day the run builds the post, emails it, and waits for a

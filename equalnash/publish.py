@@ -217,8 +217,9 @@ def build_facebook_message(events: list[dict[str, Any]]) -> str:
         if where:
             lines.append(where)
         lines.append("")
+    host = get_settings().site_url.split("://", 1)[-1].strip("/")
     lines += [
-        "Full details and links below.",
+        f"Full details and links at {host}.",
         "",
         "We are not the organizers. Please confirm details with the organization before you go.",
         "",

@@ -466,6 +466,10 @@ def _post_now(rows, slides, caption, today, skip_instagram, skip_facebook, dry_r
             else:
                 console.print("[yellow]instagram: already posted today[/]")
 
+    if not skip_facebook and not get_settings().publish_facebook:
+        if not dry_run:
+            console.print("[blue]facebook posting is off[/] (EN_PUBLISH_FACEBOOK)")
+        skip_facebook = True
     if not skip_facebook:
         post = publish_facebook_roundup(rows, publish_key=today, dry_run=dry_run)
         if not dry_run:

@@ -530,3 +530,24 @@ def test_void_forgets_todays_request(built):
     assert db.get_approval(TODAY) is not None
     r = CliRunner().invoke(cli, ["approvals", "--void"])
     assert "voided" in r.output and db.get_approval(TODAY) is None
+
+
+def test_facebook_can_be_switched_off_without_touching_instagram(built, monkeypatch):
+    monkeypatch.setenv("EN_PUBLISH_FACEBOOK", "false")
+    monkeypatch.setenv("EN_REQUIRE_APPROVAL", "false")
+    get_settings.cache_clear()
+    r = _publish(built["out"])
+    assert r.exit_code == 0, r.output
+    assert "facebook posting is off" in r.output
+    assert built["posted"] == ["ig"]
+
+
+def test_the_facebook_text_names_the_site_rather_than_pointing_below(store):
+    from equalnash.publish import build_facebook_message
+
+    d = _dt.date.today() + _dt.timedelta(days=3)
+    msg = build_facebook_message(
+        [{"id": "a", "title": "Rally", "starts_at": f"{d}T18:00", "all_day": 0, "venue": "V"}]
+    )
+    assert "links below" not in msg
+    assert "equalnashville.com" in msg

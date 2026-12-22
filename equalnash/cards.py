@@ -323,3 +323,49 @@ def render_event_slide(event: dict[str, Any], *, credit: str = "") -> bytes:
         )
 
     return _encode(img)
+
+
+OG_W, OG_H = 1200, 630
+
+
+def render_og(*, tagline: str) -> bytes:
+    """The card a link to the site unfurls into, on Facebook or anywhere else.
+
+    1200 by 630 is what Facebook and most everything else want. Set as the head
+    of the bill: the wordmark reversed out of ink, the tagline knocked out of a
+    red band. Static rather than the day's cover, so a shared link never points
+    at an image that has since been rebuilt under a new name.
+    """
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (OG_W, OG_H), INK)
+    draw = ImageDraw.Draw(img)
+    margin = 72
+    measure = OG_W - margin * 2
+
+    f_billing = _font(24, _GROT_FACES)
+    w = _tracked_width(draw, "NASHVILLE, TENNESSEE", f_billing, 10)
+    _tracked(draw, ((OG_W - w) // 2, 48), "NASHVILLE, TENNESSEE", f_billing, STOCK, 10)
+
+    y = 96
+    for word, colour in (("EQUAL", STOCK), ("NASHVILLE", RED)):
+        f = _font_to_width(draw, word, measure, biggest=190)
+        wd, _ = _ink_size(draw, word, f)
+        _, h = _tight(draw, (OG_W - wd) // 2, y, word, f, colour)
+        y += h + 14
+
+    band_top = min(y + 18, OG_H - 150)
+    draw.rectangle([(0, band_top), (OG_W, band_top + 64)], fill=RED)
+    f_tag = _font(27, _GROT_FACES)
+    tag = tagline.upper()
+    w = _tracked_width(draw, tag, f_tag, 5)
+    while w > measure and f_tag.size > 16:
+        f_tag = _font(f_tag.size - 2, _GROT_FACES)
+        w = _tracked_width(draw, tag, f_tag, 5)
+    _tracked(draw, ((OG_W - w) // 2, band_top + 18), tag, f_tag, STOCK, 5)
+
+    draw.rectangle([(0, OG_H - 70), (OG_W, OG_H)], fill=STOCK)
+    f_url = _font(26, _GROT_FACES)
+    w = _tracked_width(draw, "EQUALNASHVILLE.COM", f_url, 8)
+    _tracked(draw, ((OG_W - w) // 2, OG_H - 49), "EQUALNASHVILLE.COM", f_url, INK, 8)
+    return _encode(img)
