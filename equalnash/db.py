@@ -119,6 +119,15 @@ def init_db() -> None:
             added_at    TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS approvals (
+            day          TEXT PRIMARY KEY,
+            ref          TEXT NOT NULL,
+            requested_at TEXT NOT NULL,
+            decision     TEXT,
+            decided_at   TEXT,
+            decided_by   TEXT DEFAULT ''
+        );
+
         CREATE TABLE IF NOT EXISTS publications (
             id           INTEGER PRIMARY KEY AUTOINCREMENT,
             kind         TEXT NOT NULL,
@@ -415,6 +424,40 @@ def record_publication(kind: str, publish_key: str, target_ref: str, payload: An
         "INSERT OR REPLACE INTO publications (kind, publish_key, target_ref, payload, published_at)"
         " VALUES (?,?,?,?,?)",
         (kind, publish_key, target_ref, json.dumps(payload) if payload is not None else "", _now()),
+    )
+    conn.commit()
+    conn.close()
+
+
+# ----------------------------------------------------------- approvals
+#
+# One row per posting day. The run inserts it when it emails the post for
+# approval; the reply checker fills in the decision. A day with no row was
+# never offered; a row with no decision is still waiting.
+
+
+def get_approval(day: str) -> dict[str, Any] | None:
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM approvals WHERE day=?", (day,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def record_approval_request(day: str, ref: str) -> None:
+    conn = get_connection()
+    conn.execute(
+        "INSERT OR IGNORE INTO approvals (day, ref, requested_at) VALUES (?,?,?)",
+        (day, ref, _now()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def record_approval_decision(day: str, decision: str, decided_by: str = "") -> None:
+    conn = get_connection()
+    conn.execute(
+        "UPDATE approvals SET decision=?, decided_at=?, decided_by=? WHERE day=?",
+        (decision, _now(), decided_by, day),
     )
     conn.commit()
     conn.close()

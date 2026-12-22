@@ -289,6 +289,15 @@ def build(output: str, days: int | None) -> None:
                     f"Instagram's {c.limit}. The post would be rejected or truncated."
                 )
         console.print(f"[blue]preview[/] {s.site_url.rstrip('/')}/preview.html")
+        from .duplicates import probable_duplicates
+
+        flags = probable_duplicates(site_rows)
+        for f in flags:
+            console.print(
+                f"[yellow]possible duplicate[/] {f.a['starts_at'][:10]} "
+                f"{f.a['title'][:34]!r} / {f.b['starts_at'][:10]} {f.b['title'][:34]!r}: "
+                f"{f.reason} -> {f.command()}"
+            )
     else:
         console.print(
             f"[yellow]no carousel[/] — fewer than {s.post_min_events} events are postable "
@@ -321,6 +330,7 @@ def deploy(site_dir: str, repo: str | None) -> None:
     "--validate", is_flag=True, help="Ask Instagram to accept each slide without posting anything"
 )
 @click.option("--force", is_flag=True, help="Post even if today is not a posting day")
+@click.option("--skip-approval", is_flag=True, help="Post without the email approval, this once")
 def publish_cmd(
     dry_run: bool,
     site_dir: str,
@@ -328,6 +338,7 @@ def publish_cmd(
     skip_facebook: bool,
     validate: bool,
     force: bool,
+    skip_approval: bool,
 ) -> None:
     """Post the roundup to Instagram and the Facebook Page.
 
@@ -341,7 +352,6 @@ def publish_cmd(
     must therefore have run today.
     """
     from .carousel import read_manifest
-    from .publish import publish_facebook_roundup, publish_instagram_carousel
 
     s = get_settings()
     if not force and not pipeline.is_posting_day():
@@ -380,24 +390,73 @@ def publish_cmd(
         console.print("[yellow]the manifest carries nothing to post[/]")
         return
 
-    if not skip_instagram:
-        if validate:
-            from .publish import validate_instagram_carousel
+    if validate and not skip_instagram:
+        from .publish import validate_instagram_carousel
 
-            console.print("[blue]asking Instagram to accept each slide (nothing is posted)[/]")
-            bad = 0
-            for name, result in validate_instagram_carousel(slides):
-                if result == "ok":
-                    console.print(f"  [green]ok[/]   {name}")
-                else:
-                    bad += 1
-                    console.print(f"  [red]FAIL[/] {name} — {result}")
+        console.print("[blue]asking Instagram to accept each slide (nothing is posted)[/]")
+        bad = 0
+        for name, result in validate_instagram_carousel(slides):
+            if result == "ok":
+                console.print(f"  [green]ok[/]   {name}")
+            else:
+                bad += 1
+                console.print(f"  [red]FAIL[/] {name} — {result}")
+        console.print(
+            f"[{'red' if bad else 'green'}]{len(slides) - bad}/{len(slides)} slides accepted[/]"
+            + ("; containers expire on their own in 24h" if not bad else "")
+        )
+        return
+
+    # The gate. On a posting day the post is emailed and nothing is sent until
+    # a reply says APPROVE. EN_REQUIRE_APPROVAL=false turns this off once the
+    # pipeline has earned it; --skip-approval is a one-off override.
+    if s.require_approval and not skip_approval and not dry_run:
+        from . import approval
+        from .duplicates import probable_duplicates
+        from .publish import preflight
+
+        ap = db.get_approval(today)
+        if ap is None:
+            flags = probable_duplicates(pipeline.upcoming())
+            ref = approval.request(
+                day=today, manifest=manifest, checks=preflight(slides, caption), flags=flags
+            )
+            if ref is None:
+                console.print("[red]could not send the approval email; nothing posted[/]")
+                raise SystemExit(1)
             console.print(
-                f"[{'red' if bad else 'green'}]{len(slides) - bad}/{len(slides)} slides accepted[/]"
-                + ("; containers expire on their own in 24h" if not bad else "")
+                f"[blue]approval requested[/] - emailed {s.approver_email} (ref {ref}); "
+                f"{len(flags)} possible duplicate(s) flagged"
             )
             return
+        if ap["decision"] == "skip":
+            console.print(f"[yellow]held[/] - skipped by reply (ref {ap['ref']})")
+            return
+        if ap["decision"] != "approve":
+            console.print(f"[yellow]waiting for a reply[/] (ref {ap['ref']})")
+            return
+        console.print(f"[green]approved[/] by {ap['decided_by']} (ref {ap['ref']})")
 
+    _post_now(rows, slides, caption, today, skip_instagram, skip_facebook, dry_run)
+
+
+def _post_now(rows, slides, caption, today, skip_instagram, skip_facebook, dry_run) -> None:
+    """Send what the manifest describes. Idempotent per day.
+
+    The master switch is checked here, at the last step, and not only in the
+    daily runner. The approval checker reaches this from its own timer, so an
+    APPROVE reply while EN_PUBLISH_ENABLED is still false must land on this
+    line and go no further.
+    """
+    from .publish import publish_facebook_roundup, publish_instagram_carousel
+
+    if not dry_run and not get_settings().publish_enabled:
+        console.print(
+            "[yellow]publishing is off[/] (EN_PUBLISH_ENABLED is not true) - nothing sent"
+        )
+        return
+
+    if not skip_instagram:
         media = publish_instagram_carousel(
             rows, slides=slides, caption=caption, publish_key=today, dry_run=dry_run
         )
@@ -463,6 +522,77 @@ def merge(keep: str, drop: str, dry_run: bool) -> None:
     merged = next(e for e in db.list_events(publishable_only=False) if e["id"] == k["id"])
     console.print(f"[green]merged[/] - now {len(merged['posts'])} post(s) from {_describe(merged)}")
     console.print("[blue]the site and the next post pick it up on the next build[/]")
+
+
+@cli.command()
+@click.option("--site-dir", default="site_output", show_default=True)
+@click.option("--status", "show_status", is_flag=True, help="Show today's request and stop")
+def approvals(site_dir: str, show_status: bool) -> None:
+    """Read the inbox for a reply to today's approval request, and act on it.
+
+    Runs every ten minutes from its own timer. Cheap when nothing is pending:
+    no request today, or one already decided, and it exits without touching
+    the mailbox. On APPROVE it posts; on SKIP it records the hold.
+    """
+    from . import approval
+    from .carousel import read_manifest
+
+    today = _dt.date.today().isoformat()
+    ap = db.get_approval(today)
+    if ap is None:
+        console.print("[blue]no approval request today[/]")
+        return
+    if show_status or ap["decision"]:
+        console.print(
+            f"  ref {ap['ref']}  requested {ap['requested_at'][:16]}  "
+            f"decision: {ap['decision'] or 'waiting'}"
+            + (f" ({ap['decided_by']}, {ap['decided_at'][:16]})" if ap["decision"] else "")
+        )
+        if show_status or ap["decision"] != "approve":
+            return
+
+    if not ap["decision"]:
+        try:
+            decision, who = approval.check_inbox(ap["ref"])
+        except Exception as exc:  # IMAP down is a retry in ten minutes, not a failure
+            console.print(f"[yellow]could not read the inbox:[/] {exc}")
+            return
+        if not decision:
+            console.print(f"[blue]still waiting[/] (ref {ap['ref']})")
+            return
+        db.record_approval_decision(today, decision, who)
+        console.print(f"[green]reply received[/] - {decision.upper()} from {who}")
+        if decision != "approve":
+            return
+
+    if db.already_published("instagram", today):
+        console.print("[blue]already posted today[/]")
+        return
+    manifest = read_manifest(Path(site_dir) / "cards")
+    if manifest is None or manifest.get("day") != today:
+        console.print("[red]approved, but today's manifest is missing; run build + deploy[/]")
+        raise SystemExit(1)
+    by_id = {e["id"]: e for e in pipeline.all_events()}
+    rows = [by_id[i] for i in manifest.get("events") or [] if i in by_id]
+    _post_now(rows, manifest["slides"], manifest["caption"], today, False, False, dry_run=False)
+
+
+@cli.command()
+def duplicates() -> None:
+    """Pairs of upcoming events that are probably one gathering."""
+    from .duplicates import probable_duplicates
+
+    flags = probable_duplicates(pipeline.upcoming())
+    if not flags:
+        console.print("[green]no probable duplicates among upcoming events[/]")
+        return
+    for f in flags:
+        console.print(f"  {f.a['starts_at'][:10]}  {f.a['title'][:50]}")
+        console.print(f"  {f.b['starts_at'][:10]}  {f.b['title'][:50]}")
+        console.print(f"      [yellow]{f.reason}[/]")
+        console.print(f"      {f.command()}")
+        console.print()
+    console.print(f"[blue]{len(flags)} pair(s). Keep the one with the right date.[/]")
 
 
 @cli.command()

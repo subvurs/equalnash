@@ -1,0 +1,13 @@
+[Unit]
+Description=Equal Nashville: check the inbox for a post approval
+
+[Timer]
+# Every ten minutes. Nearly free: the command exits before touching the
+# mailbox unless a request is pending today, which is only on posting days
+# and only until a reply arrives.
+OnCalendar=*:0/10
+Persistent=false
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

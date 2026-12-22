@@ -1,0 +1,11 @@
+[Unit]
+Description=Equal Nashville: act on an emailed approval
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/equalnash
+EnvironmentFile=%h/equalnash/.env
+ExecStart=%h/equalnash/.venv/bin/equalnash approvals
+TimeoutStartSec=600

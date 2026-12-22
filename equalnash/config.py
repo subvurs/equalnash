@@ -90,6 +90,16 @@ class Settings(BaseSettings):
     # Flip to true in .env once a human has reviewed a dry-run caption.
     publish_enabled: bool = Field(default=False)
 
+    # --- Approval gate ----------------------------------------------------
+    # On a posting day the run builds the post, emails it, and waits for a
+    # reply that says APPROVE before anything is sent. The reply is read back
+    # over IMAP from the same mailbox the mail goes out of, so approving is one
+    # reply in the inbox and nothing else. Set this to false once the pipeline
+    # has earned the right to post on its own, and the run posts directly.
+    require_approval: bool = Field(default=True)
+    imap_host: str = Field(default="imap.gmail.com")
+    imap_port: int = Field(default=993)
+
     # --- Carousel images --------------------------------------------------
     # Organizations post designed flyers, not snapshots, and those flyers are
     # the real event image. Reusing one republishes someone else's artwork, so
@@ -159,6 +169,11 @@ class Settings(BaseSettings):
     @property
     def hashtags(self) -> list[str]:
         return [t.strip().lstrip("#") for t in self.submission_hashtags.split(",") if t.strip()]
+
+    @property
+    def approver_email(self) -> str:
+        """Who may approve a post: the review address, else the mailbox itself."""
+        return (self.review_notify_email or self.smtp_email).strip().lower()
 
     @property
     def has_smtp(self) -> bool:
