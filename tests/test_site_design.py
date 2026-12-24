@@ -65,10 +65,24 @@ def site(tmp_path, monkeypatch):
         events,
         tmp_path / "site",
         all_events=[past, *events],
-        slides=[
-            {"file": "c.jpg", "kind": "cover", "account": "", "event_id": "", "title": "Cover"}
+        posts=[
+            {
+                "part": 1,
+                "parts": 1,
+                "span": "",
+                "caption": "Community events in Nashville.\n\nWe are not the organizers.",
+                "events": [],
+                "slides": [
+                    {
+                        "file": "c.jpg",
+                        "kind": "cover",
+                        "account": "",
+                        "event_id": "",
+                        "title": "Cover",
+                    }
+                ],
+            }
         ],
-        caption="Community events in Nashville.\n\nWe are not the organizers.",
     )
     (out / "cards").mkdir(exist_ok=True)
     (out / "cards" / "c.jpg").write_bytes(b"\xff\xd8\xff")

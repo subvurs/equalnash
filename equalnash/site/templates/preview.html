@@ -5,31 +5,45 @@
 <section class="intro">
   <span class="eyebrow">Next post</span>
   <h1>What goes out next</h1>
+  {% if posts|length > 1 %}
+  <p>These are the {{ posts|length }} roundups headed for
+     <a href="https://www.instagram.com/{{ ig_handle }}/" rel="noopener">@{{ ig_handle }}</a>,
+     going out one after another, and the organizations they credit. Nothing
+     here has been posted yet.</p>
+  {% else %}
   <p>This is the roundup headed for
      <a href="https://www.instagram.com/{{ ig_handle }}/" rel="noopener">@{{ ig_handle }}</a>,
      and the organizations it credits. Nothing here has been posted yet.</p>
+  {% endif %}
 </section>
 
-{% if slides %}
+{% if posts %}
 <section class="preview">
-  <div class="phone">
-    <div class="carousel" id="carousel">
-      {% for s in slides %}
-      <figure class="slide" id="slide-{{ loop.index0 }}">
-        <img src="{{ base_path }}/cards/{{ s.file }}" alt="{% if s.kind == 'cover' %}Cover slide{% else %}{{ s.title }}{% endif %}" loading="lazy">
-        <figcaption>{{ loop.index }} of {{ slides|length }}{% if s.account %} &middot; Flyer by @{{ s.account }}{% endif %}</figcaption>
-      </figure>
-      {% endfor %}
+  <div class="phones">
+    {% for p in posts %}
+    <div class="phone">
+      {% if posts|length > 1 %}
+      <p class="part">Post {{ p.part }} of {{ p.parts }}{% if p.span %} &middot; {{ p.span }}{% endif %}</p>
+      {% endif %}
+      <div class="carousel" id="carousel-{{ p.part }}">
+        {% for s in p.slides %}
+        <figure class="slide" id="slide-{{ p.part }}-{{ loop.index0 }}">
+          <img src="{{ base_path }}/cards/{{ s.file }}" alt="{% if s.kind == 'cover' %}Cover slide{% else %}{{ s.title }}{% endif %}" loading="lazy">
+          <figcaption>{{ loop.index }} of {{ p.slides|length }}{% if s.account %} &middot; Flyer by @{{ s.account }}{% endif %}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+      <div class="dots">{% for s in p.slides %}<a href="#slide-{{ p.part }}-{{ loop.index0 }}" class="dot" aria-label="Slide {{ loop.index }}">&bull;</a>{% endfor %}</div>
+      <div class="post-caption">
+        <p class="handle">@{{ ig_handle }}</p>
+        <pre>{{ p.caption }}</pre>
+      </div>
     </div>
-    <div class="dots">{% for s in slides %}<a href="#slide-{{ loop.index0 }}" class="dot" aria-label="Slide {{ loop.index }}">&bull;</a>{% endfor %}</div>
-    <div class="post-caption">
-      <p class="handle">@{{ ig_handle }}</p>
-      <pre>{{ caption }}</pre>
-    </div>
+    {% endfor %}
   </div>
   <aside class="preview-notes">
     <h2>Is your event here?</h2>
-    <p>Every event in this post links back to the organization that announced
+    <p>Every event in {% if posts|length > 1 %}these posts{% else %}this post{% endif %} links back to the organization that announced
        it, and each of them is credited by name in the caption. If something is
        wrong, or your organization would rather not be included, say so on
        <a href="https://www.instagram.com/{{ ig_handle }}/" rel="noopener">@{{ ig_handle }}</a>

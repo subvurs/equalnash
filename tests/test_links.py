@@ -50,10 +50,24 @@ def subpath_site(tmp_path, monkeypatch):
         [ev],
         tmp_path / "site",
         all_events=[ev],
-        slides=[
-            {"file": "c.jpg", "kind": "cover", "account": "", "event_id": "", "title": "Cover"}
+        posts=[
+            {
+                "part": 1,
+                "parts": 1,
+                "span": "",
+                "caption": "hello",
+                "events": [],
+                "slides": [
+                    {
+                        "file": "c.jpg",
+                        "kind": "cover",
+                        "account": "",
+                        "event_id": "",
+                        "title": "Cover",
+                    }
+                ],
+            }
         ],
-        caption="hello",
     )
     # The CLI writes carousel slides into the tree after build_site clears it;
     # mirror that here so the link checks see a complete site.

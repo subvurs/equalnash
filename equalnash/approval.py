@@ -60,39 +60,46 @@ def compose(
     day: str,
     ref: str,
     manifest: dict[str, Any],
-    checks: list[Any],
     flags: list[Flag],
     site_url: str,
     mailbox: str,
 ) -> tuple[str, str]:
-    """``(subject, body)`` for the approval mail. Plain text, like the rest."""
+    """``(subject, body)`` for the approval mail. Plain text, like the rest.
+
+    One mail for the day, however many carousels it holds: a single APPROVE
+    sends them all, in order. Each carousel is listed in full, caption and
+    slides, with its own pre-flight numbers.
+    """
+    from .carousel import manifest_posts
+    from .publish import preflight
+
     subject = subject_for(day, ref)
     d = _dt.date.fromisoformat(day)
-    slides = manifest.get("slides") or []
-    kinds = {"source": 0, "typographic": 0}
-    for sl in slides:
-        if sl.get("kind") in kinds:
-            kinds[sl["kind"]] += 1
+    posts = manifest_posts(manifest)
+    total_events = sum(len(p.get("events") or []) for p in posts)
 
     quick = f"mailto:{mailbox}?subject={quote('Re: ' + subject)}&body=APPROVE"
 
-    lines = [
-        f"The {d:%A} post is built and waiting.",
-        "",
-        "Reply APPROVE to send it. Reply SKIP to hold it. If you do nothing, it",
-        "will not go out.",
+    if len(posts) > 1:
+        lines = [
+            f"The {d:%A} posts are built and waiting: {len(posts)} carousels, "
+            f"{total_events} events, going out one after another.",
+            "",
+            "Reply APPROVE to send them all. Reply SKIP to hold them. If you do",
+            "nothing, they will not go out.",
+        ]
+    else:
+        lines = [
+            f"The {d:%A} post is built and waiting.",
+            "",
+            "Reply APPROVE to send it. Reply SKIP to hold it. If you do nothing, it",
+            "will not go out.",
+        ]
+    lines += [
         "",
         f"Preview:   {site_url.rstrip('/')}/preview.html",
         f"Quick yes: {quick}",
-        "",
-        f"{len(manifest.get('events') or [])} events, {len(slides)} slides "
-        f"({kinds['source']} flyers, {kinds['typographic']} text), "
-        + ", ".join(f"{c.value}/{c.limit} {c.label}" for c in checks)
-        + ".",
     ]
-    bad = [c for c in checks if not c.ok]
-    if bad:
-        lines += ["", "OVER A LIMIT: " + "; ".join(f"{c.label} {c.value}/{c.limit}" for c in bad)]
 
     if flags:
         lines += [
@@ -110,22 +117,46 @@ def compose(
                 "",
             ]
 
-    lines += ["CAPTION", "-------", manifest.get("caption") or "", "", "SLIDES", "------"]
-    for i, sl in enumerate(slides, 1):
-        who = f"  @{sl['account']}" if sl.get("account") else ""
-        label = (
-            "cover"
-            if sl.get("kind") == "cover"
-            else ("flyer" if sl.get("kind") == "source" else "text ")
-        )
-        lines.append(f" {i:2} {label}{who}  {sl.get('title', '')}")
+    for p in posts:
+        slides = p.get("slides") or []
+        kinds = {"source": 0, "typographic": 0}
+        for sl in slides:
+            if sl.get("kind") in kinds:
+                kinds[sl["kind"]] += 1
+        checks = preflight(slides, p.get("caption") or "")
+        if len(posts) > 1:
+            head = f"POST {p.get('part')} OF {p.get('parts')}"
+            if p.get("span"):
+                head += f": {p['span']}"
+            lines += ["", "", head, "=" * len(head)]
+        lines += [
+            "",
+            f"{len(p.get('events') or [])} events, {len(slides)} slides "
+            f"({kinds['source']} flyers, {kinds['typographic']} text), "
+            + ", ".join(f"{c.value}/{c.limit} {c.label}" for c in checks)
+            + ".",
+        ]
+        bad = [c for c in checks if not c.ok]
+        if bad:
+            lines += [
+                "",
+                "OVER A LIMIT: " + "; ".join(f"{c.label} {c.value}/{c.limit}" for c in bad),
+            ]
+        lines += ["", "CAPTION", "-------", p.get("caption") or "", "", "SLIDES", "------"]
+        for i, sl in enumerate(slides, 1):
+            who = f"  @{sl['account']}" if sl.get("account") else ""
+            label = (
+                "cover"
+                if sl.get("kind") == "cover"
+                else ("flyer" if sl.get("kind") == "source" else "text ")
+            )
+            lines.append(f" {i:2} {label}{who}  {sl.get('title', '')}")
+
     lines += ["", f"ref {ref}"]
     return subject, "\n".join(lines)
 
 
-def request(
-    *, day: str, manifest: dict[str, Any], checks: list[Any], flags: list[Flag]
-) -> str | None:
+def request(*, day: str, manifest: dict[str, Any], flags: list[Flag]) -> str | None:
     """Email the post for approval, once per day. Returns the ref, or None if
     the mail could not be sent (in which case nothing is recorded either)."""
     s = get_settings()
@@ -137,7 +168,6 @@ def request(
         day=day,
         ref=ref,
         manifest=manifest,
-        checks=checks,
         flags=flags,
         site_url=s.site_url,
         mailbox=s.smtp_email,

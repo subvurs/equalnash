@@ -236,46 +236,52 @@ def is_posting_day(when: _dt.date | None = None) -> bool:
 
 
 def events_for_post(now: _dt.date | None = None) -> list[dict[str, Any]]:
-    """Choose what a single post should carry.
+    """Everything a posting day should carry, in date order.
 
-    Three rules, in order:
+    Every publishable event from today through ``post_max_window_days`` out,
+    however often it has been shown before. A reminder is the most useful
+    thing a roundup does, and a reader who sees Thursday's post and not
+    Monday's should still see the whole picture. Below ``post_min_events``
+    nothing is returned and the caller skips: the site is still current, and
+    a one-line roundup is not worth an account's reach.
 
-    1. Everything inside ``post_min_window_days`` goes in, however often it
-       has been shown. An event three days out is the point of the post, and
-       a reminder is the most useful thing a roundup does.
-    2. Remaining slots fill from further out, skipping anything already shown
-       ``post_max_repeats`` times and preferring the least-shown. Without that
-       cap a quiet stretch simply republishes itself: simulating twelve posts
-       against the December 2026 corpus produced five identical posts in a row.
-    3. Below ``post_min_events`` nothing is returned and the caller skips. The
-       site is still current; a two-line roundup is not worth an account's
-       reach, and neither is a repeat of last week's.
-
-    Returns events in date order.
+    A set larger than one carousel holds is not trimmed here; ``split_posts``
+    divides it into several. A repeat cap that let never-shown events displace
+    already-shown ones ran for the first two posts, Dec 21 and 24 2026, and
+    was dropped: both carried nine events but only three in common, and the
+    owner's reading was that events had gone missing.
     """
     s = get_settings()
     today = now or _dt.date.today()
-    near_cut = (today + _dt.timedelta(days=s.post_min_window_days)).isoformat()
     pool = db.list_events(
         since=today.isoformat(),
         until=(today + _dt.timedelta(days=s.post_max_window_days)).isoformat() + "T23:59",
     )
-    if not pool:
+    pool.sort(key=lambda e: e["starts_at"])
+    return pool if len(pool) >= s.post_min_events else []
+
+
+def split_posts(events: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Divide a posting day's events into carousels of at most
+    ``post_target_events`` each.
+
+    Balanced rather than filled-then-remaindered: fifteen events go out as
+    8 + 7, not 9 + 6, and ten as 5 + 5 rather than 9 + 1. The input is in date
+    order, so each carousel covers a contiguous run of dates and its cover can
+    say which.
+    """
+    if not events:
         return []
-
-    counts = db.event_feature_counts()
-    near = [e for e in pool if e["starts_at"][:10] <= near_cut]
-    far = [
-        e
-        for e in pool
-        if e["starts_at"][:10] > near_cut and counts.get(e["id"], 0) < s.post_max_repeats
-    ]
-    far.sort(key=lambda e: (counts.get(e["id"], 0), e["starts_at"]))
-
-    chosen = (near + far[: max(0, s.post_target_events - len(near))])[: s.post_target_events]
-    chosen.sort(key=lambda e: e["starts_at"])
-
-    return chosen if len(chosen) >= s.post_min_events else []
+    per = max(1, get_settings().post_target_events)
+    parts = -(-len(events) // per)
+    base, extra = divmod(len(events), parts)
+    out: list[list[dict[str, Any]]] = []
+    i = 0
+    for k in range(parts):
+        n = base + (1 if k < extra else 0)
+        out.append(events[i : i + n])
+        i += n
+    return out
 
 
 def post_span(events: list[dict[str, Any]], now: _dt.date | None = None) -> str:

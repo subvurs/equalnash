@@ -426,6 +426,21 @@ def already_published(kind: str, publish_key: str) -> bool:
     return row is not None
 
 
+def published_on(kind: str, day: str) -> bool:
+    """Whether anything of ``kind`` went out on ``day``.
+
+    Keys are the day for a single post and ``day/N`` for the Nth carousel of a
+    day that needed several; both count.
+    """
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT 1 FROM publications WHERE kind=? AND (publish_key=? OR publish_key LIKE ?)",
+        (kind, day, day + "/%"),
+    ).fetchone()
+    conn.close()
+    return row is not None
+
+
 def record_publication(kind: str, publish_key: str, target_ref: str, payload: Any = None) -> None:
     conn = get_connection()
     conn.execute(
@@ -593,28 +608,3 @@ def published_media_ids() -> set[str]:
     ).fetchall()
     conn.close()
     return {r["target_ref"] for r in rows if r["target_ref"]}
-
-
-def event_feature_counts() -> dict[str, int]:
-    """How many posts each event has already appeared in.
-
-    A set of "recently featured" ids is not enough. When the pool is smaller
-    than a post holds there is nothing fresher to swap in, so a preference
-    does nothing and the same events go out again. A count supports a hard
-    cap. Observed without one: five consecutive posts carrying an identical
-    nine events.
-    """
-    conn = get_connection()
-    rows = conn.execute(
-        "SELECT payload FROM publications WHERE kind='instagram' ORDER BY published_at DESC"
-    ).fetchall()
-    conn.close()
-    counts: dict[str, int] = {}
-    for r in rows:
-        try:
-            payload = json.loads(r["payload"] or "{}")
-        except json.JSONDecodeError:
-            continue  # a malformed payload should not distort selection
-        for eid in payload.get("events") or []:
-            counts[eid] = counts.get(eid, 0) + 1
-    return counts

@@ -45,7 +45,14 @@ def _source_image_url(event: dict[str, Any]) -> tuple[str, str]:
 
 
 def build_slides(
-    events: list[dict[str, Any]], *, out_dir: Path, day: str, headline: str = "", subtitle: str = ""
+    events: list[dict[str, Any]],
+    *,
+    out_dir: Path,
+    day: str,
+    headline: str = "",
+    subtitle: str = "",
+    part: int = 1,
+    parts: int = 1,
 ) -> list[dict[str, Any]]:
     """Render every slide to ``out_dir`` and describe them in order.
 
@@ -53,16 +60,27 @@ def build_slides(
     output is not incidental: Instagram fetches each slide from a public URL
     rather than accepting bytes, so the site must be deployed before the
     carousel can be published.
+
+    ``part`` of ``parts`` names this carousel when the day needs more than
+    one. The file names then carry the part so two carousels built the same
+    day cannot overwrite each other, and the cover says which post this is.
     """
     s = get_settings()
     out_dir.mkdir(parents=True, exist_ok=True)
     shown = events[: max(0, s.carousel_max_slides - 1)]
+    stem = f"{day}-p{part}" if parts > 1 else day
 
-    cover_name = f"{day}-00-cover.jpg"
+    cover_name = f"{stem}-00-cover.jpg"
     cover = render_cover(
         headline=headline or "Coming up in Nashville",
         subtitle=subtitle or _dt.date.fromisoformat(day).strftime("Week of %B %-d"),
         count=len(events),
+        bottom=(
+            f"Post {part} of {parts} today. Full details are in the caption below. "
+            "Addresses and registration links are at the link in our bio."
+            if parts > 1
+            else ""
+        ),
     )
     (out_dir / cover_name).write_bytes(cover)
     slides: list[dict[str, Any]] = [
@@ -84,7 +102,7 @@ def build_slides(
     seen: dict[str, str] = {}
 
     for i, ev in enumerate(shown, start=1):
-        name = f"{day}-{i:02d}.jpg"
+        name = f"{stem}-{i:02d}.jpg"
         url, account = _source_image_url(ev)
         kind = "source"
         data = b""
@@ -152,30 +170,41 @@ def user_tags_for(slides: list[dict[str, Any]]) -> list[list[dict]]:
 MANIFEST_NAME = "manifest.json"
 
 
-def write_manifest(
-    cards_dir: Path,
-    *,
-    day: str,
-    caption: str,
-    events: list[dict[str, Any]],
-    slides: list[dict[str, Any]],
-) -> Path:
-    """Record exactly what this build put on the site, for `publish` to send."""
+def write_manifest(cards_dir: Path, *, day: str, posts: list[dict[str, Any]]) -> Path:
+    """Record exactly what this build put on the site, for `publish` to send.
+
+    ``posts`` is one entry per carousel: ``{"part", "parts", "span",
+    "caption", "events": [ids], "slides": [...]}``. A day that fits in one
+    carousel is a list of one.
+    """
     cards_dir.mkdir(parents=True, exist_ok=True)
     path = cards_dir / MANIFEST_NAME
-    path.write_text(
-        json.dumps(
-            {
-                "day": day,
-                "caption": caption,
-                "events": [e["id"] for e in events],
-                "slides": slides,
-            },
-            indent=1,
-        ),
-        encoding="utf-8",
-    )
+    path.write_text(json.dumps({"day": day, "posts": posts}, indent=1), encoding="utf-8")
     return path
+
+
+def manifest_posts(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    """The carousels a manifest describes, oldest shape included.
+
+    Manifests written before Dec 24 2026 held a single post at the top level.
+    Reading them as a list of one keeps a same-day code deploy from stranding
+    the approval checker in front of a manifest it cannot read.
+    """
+    posts = manifest.get("posts")
+    if isinstance(posts, list):
+        return [dict(p) for p in posts if isinstance(p, dict)]
+    if manifest.get("slides"):
+        return [
+            {
+                "part": 1,
+                "parts": 1,
+                "span": "",
+                "caption": manifest.get("caption") or "",
+                "events": manifest.get("events") or [],
+                "slides": manifest.get("slides") or [],
+            }
+        ]
+    return []
 
 
 def read_manifest(cards_dir: Path) -> dict[str, Any] | None:

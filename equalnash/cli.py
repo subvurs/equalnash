@@ -209,11 +209,12 @@ def build(output: str, days: int | None) -> None:
     """Render the static site, the carousel slides, and the post preview.
 
     Two different event sets, deliberately. The SITE shows everything upcoming
-    inside the horizon. The CAROUSEL, the caption and the preview all show
-    ``events_for_post()`` — the selection a post would actually carry, repeat
-    cap and minimum included. Those used to be the same list here and a
-    different one in ``publish``, which meant the deployed slides and the
-    published caption could describe different events.
+    inside the horizon. The CAROUSELS, their captions and the preview all show
+    ``events_for_post()`` — what a posting day would actually carry, minimum
+    included — divided by ``split_posts()`` into as many carousels as it needs.
+    Those used to be the same list here and a different one in ``publish``,
+    which meant the deployed slides and the published caption could describe
+    different events.
     """
     import shutil
     import tempfile
@@ -229,65 +230,86 @@ def build(output: str, days: int | None) -> None:
     # titles, the manifest and the preview page all carry the same plain text
     # the site does. build_site normalizes its own copy of the listing.
     post_rows = [plain_event(e) for e in pipeline.events_for_post()]
+    batches = pipeline.split_posts(post_rows)
     history = pipeline.all_events()
     day = _dt.date.today().isoformat()
-    span = pipeline.post_span(post_rows)
-    caption = build_instagram_caption(post_rows, site_url=s.site_url) if post_rows else ""
 
     # Rendered ONCE, into a staging directory, then copied in after build_site
     # has cleared the output tree. This used to render twice — the first result
     # was deleted by build_site, and the second call omitted the subtitle, so
     # the cover that actually shipped said "Week of ..." while the span the
     # pipeline had computed was thrown away.
+    posts: list[dict] = []
     with tempfile.TemporaryDirectory() as tmp:
         staged = Path(tmp)
-        slides = (
-            build_slides(post_rows, out_dir=staged, day=day, subtitle=span) if post_rows else []
-        )
-        for sl in slides:
-            ev = next((e for e in post_rows if e["id"] == sl["event_id"]), None)
-            sl["title"] = ev["title"] if ev else "Cover"
+        for n, batch in enumerate(batches, start=1):
+            span = pipeline.post_span(batch)
+            caption = build_instagram_caption(
+                batch, site_url=s.site_url, part=n, parts=len(batches)
+            )
+            slides = build_slides(
+                batch, out_dir=staged, day=day, subtitle=span, part=n, parts=len(batches)
+            )
+            for sl in slides:
+                ev = next((e for e in batch if e["id"] == sl["event_id"]), None)
+                sl["title"] = ev["title"] if ev else "Cover"
+            posts.append(
+                {
+                    "part": n,
+                    "parts": len(batches),
+                    "span": span,
+                    "caption": caption,
+                    "events": [e["id"] for e in batch],
+                    "slides": slides,
+                }
+            )
 
-        out = build_site(
-            site_rows,
-            output,
-            all_events=history,
-            slides=slides,
-            caption=caption,
-        )
-        if slides:
+        out = build_site(site_rows, output, all_events=history, posts=posts)
+        if posts:
             cards = out / "cards"
             cards.mkdir(exist_ok=True)
-            for sl in slides:
-                shutil.copy2(staged / sl["file"], cards / sl["file"])
-            write_manifest(cards, day=day, caption=caption, events=post_rows, slides=slides)
+            for post in posts:
+                for sl in post["slides"]:
+                    shutil.copy2(staged / sl["file"], cards / sl["file"])
+            write_manifest(cards, day=day, posts=posts)
 
     past = len(history) - len(site_rows)
     console.print(
         f"[green]built[/] {out} — {len(site_rows)} upcoming, {past} past kept in the calendar"
     )
-    if slides:
+    if posts:
         from .publish import preflight
 
-        kinds: dict[str, int] = {}
-        for sl in slides:
-            kinds[sl["kind"]] = kinds.get(sl["kind"], 0) + 1
-        console.print(
-            "[green]carousel[/] "
-            + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items()))
-            + f" ({len(slides)} slides) for {len(post_rows)} event"
-            + ("" if len(post_rows) == 1 else "s")
-        )
-        checks = preflight(slides, caption)
-        console.print(
-            "[green]pre-flight[/] " + ", ".join(f"{c.value}/{c.limit} {c.label}" for c in checks)
-        )
-        for c in checks:
-            if not c.ok:
-                console.print(
-                    f"  [red]OVER THE LIMIT[/] {c.label}: {c.value} against "
-                    f"Instagram's {c.limit}. The post would be rejected or truncated."
-                )
+        if len(posts) > 1:
+            console.print(
+                f"[green]{len(posts)} carousels[/] for {len(post_rows)} events; "
+                "they go out one after another"
+            )
+        for post in posts:
+            slides = post["slides"]
+            kinds: dict[str, int] = {}
+            for sl in slides:
+                kinds[sl["kind"]] = kinds.get(sl["kind"], 0) + 1
+            label = f"carousel {post['part']}/{post['parts']}" if post["parts"] > 1 else "carousel"
+            n_ev = len(post["events"])
+            console.print(
+                f"[green]{label}[/] "
+                + ", ".join(f"{n} {k}" for k, n in sorted(kinds.items()))
+                + f" ({len(slides)} slides) for {n_ev} event"
+                + ("" if n_ev == 1 else "s")
+                + f", {post['span']}"
+            )
+            checks = preflight(slides, post["caption"])
+            console.print(
+                "[green]pre-flight[/] "
+                + ", ".join(f"{c.value}/{c.limit} {c.label}" for c in checks)
+            )
+            for c in checks:
+                if not c.ok:
+                    console.print(
+                        f"  [red]OVER THE LIMIT[/] {c.label}: {c.value} against "
+                        f"Instagram's {c.limit}. The post would be rejected or truncated."
+                    )
         console.print(f"[blue]preview[/] {s.site_url.rstrip('/')}/preview.html")
         from .duplicates import probable_duplicates
 
@@ -350,6 +372,11 @@ def publish_cmd(
     slide from the public site, so a selection recomputed here could only
     disagree with the images already sitting there. ``build`` (and a deploy)
     must therefore have run today.
+
+    A day with more events than one carousel holds is several carousels in the
+    manifest. They are approved together, with one reply, and sent one after
+    another; each is recorded on its own, so a failure on the second does not
+    re-send the first on retry.
     """
     from .carousel import read_manifest
 
@@ -382,17 +409,15 @@ def publish_cmd(
         )
         raise SystemExit(1)
 
-    slides = manifest.get("slides") or []
-    caption = manifest.get("caption") or ""
-    by_id = {e["id"]: e for e in pipeline.all_events()}
-    rows = [by_id[i] for i in manifest.get("events") or [] if i in by_id]
-    if not rows or not slides:
+    posts = _manifest_rows(manifest)
+    if not posts:
         console.print("[yellow]the manifest carries nothing to post[/]")
         return
 
     if validate and not skip_instagram:
         from .publish import validate_instagram_carousel
 
+        slides = [sl for post in posts for sl in post["slides"]]
         console.print("[blue]asking Instagram to accept each slide (nothing is posted)[/]")
         bad = 0
         for name, result in validate_instagram_carousel(slides):
@@ -413,14 +438,11 @@ def publish_cmd(
     if s.require_approval and not skip_approval and not dry_run:
         from . import approval
         from .duplicates import probable_duplicates
-        from .publish import preflight
 
         ap = db.get_approval(today)
         if ap is None:
             flags = probable_duplicates(pipeline.upcoming())
-            ref = approval.request(
-                day=today, manifest=manifest, checks=preflight(slides, caption), flags=flags
-            )
+            ref = approval.request(day=today, manifest=manifest, flags=flags)
             if ref is None:
                 console.print("[red]could not send the approval email; nothing posted[/]")
                 raise SystemExit(1)
@@ -437,11 +459,31 @@ def publish_cmd(
             return
         console.print(f"[green]approved[/] by {ap['decided_by']} (ref {ap['ref']})")
 
-    _post_now(rows, slides, caption, today, skip_instagram, skip_facebook, dry_run)
+    _post_now(posts, today, skip_instagram, skip_facebook, dry_run)
 
 
-def _post_now(rows, slides, caption, today, skip_instagram, skip_facebook, dry_run) -> None:
-    """Send what the manifest describes. Idempotent per day.
+def _manifest_rows(manifest: dict) -> list[dict]:
+    """The manifest's carousels with their event rows looked up, dropping any
+    that has nothing left to post."""
+    from .carousel import manifest_posts
+
+    by_id = {e["id"]: e for e in pipeline.all_events()}
+    posts = []
+    for post in manifest_posts(manifest):
+        post["rows"] = [by_id[i] for i in post.get("events") or [] if i in by_id]
+        if post["rows"] and post.get("slides"):
+            posts.append(post)
+    return posts
+
+
+def _publish_key(day: str, post: dict) -> str:
+    """One publication record per carousel. A single-carousel day keeps the
+    plain day as its key, which is what every record before Dec 24 2026 used."""
+    return day if post.get("parts", 1) == 1 else f"{day}/{post['part']}"
+
+
+def _post_now(posts, today, skip_instagram, skip_facebook, dry_run) -> None:
+    """Send what the manifest describes. Idempotent per carousel.
 
     The master switch is checked here, at the last step, and not only in the
     daily runner. The approval checker reaches this from its own timer, so an
@@ -457,20 +499,33 @@ def _post_now(rows, slides, caption, today, skip_instagram, skip_facebook, dry_r
         return
 
     if not skip_instagram:
-        media = publish_instagram_carousel(
-            rows, slides=slides, caption=caption, publish_key=today, dry_run=dry_run
-        )
-        if not dry_run:
-            if media:
-                console.print(f"[green]instagram[/] {media} ({len(slides)} slides)")
-            else:
-                console.print("[yellow]instagram: already posted today[/]")
+        for post in posts:
+            label = (
+                f"instagram {post['part']}/{post['parts']}" if post["parts"] > 1 else "instagram"
+            )
+            if dry_run and post["parts"] > 1:
+                print(f"--- {label} ---")
+            media = publish_instagram_carousel(
+                post["rows"],
+                slides=post["slides"],
+                caption=post["caption"],
+                publish_key=_publish_key(today, post),
+                dry_run=dry_run,
+            )
+            if not dry_run:
+                if media:
+                    console.print(f"[green]{label}[/] {media} ({len(post['slides'])} slides)")
+                else:
+                    console.print(f"[yellow]{label}: already posted today[/]")
 
     if not skip_facebook and not get_settings().publish_facebook:
         if not dry_run:
             console.print("[blue]facebook posting is off[/] (EN_PUBLISH_FACEBOOK)")
         skip_facebook = True
     if not skip_facebook:
+        # One Facebook post for the day: it is text with a link, so it has no
+        # ten-slide limit and the whole set reads better as one list.
+        rows = [r for post in posts for r in post["rows"]]
         post = publish_facebook_roundup(rows, publish_key=today, dry_run=dry_run)
         if not dry_run:
             if post:
@@ -577,16 +632,21 @@ def approvals(site_dir: str, show_status: bool, void: bool) -> None:
         if decision != "approve":
             return
 
-    if db.already_published("instagram", today):
-        console.print("[blue]already posted today[/]")
-        return
     manifest = read_manifest(Path(site_dir) / "cards")
     if manifest is None or manifest.get("day") != today:
+        if db.published_on("instagram", today):
+            console.print("[blue]already posted today[/]")
+            return
         console.print("[red]approved, but today's manifest is missing; run build + deploy[/]")
         raise SystemExit(1)
-    by_id = {e["id"]: e for e in pipeline.all_events()}
-    rows = [by_id[i] for i in manifest.get("events") or [] if i in by_id]
-    _post_now(rows, manifest["slides"], manifest["caption"], today, False, False, dry_run=False)
+    posts = _manifest_rows(manifest)
+    # Every carousel already out: nothing to do. Some out and some not (the
+    # second failed on Instagram's side, say) falls through, and the ones that
+    # went are skipped one by one inside _post_now.
+    if posts and all(db.already_published("instagram", _publish_key(today, p)) for p in posts):
+        console.print("[blue]already posted today[/]")
+        return
+    _post_now(posts, today, False, False, dry_run=False)
 
 
 @cli.command()

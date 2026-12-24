@@ -55,30 +55,33 @@ def test_posting_days_are_monday_and_thursday():
 
 
 def test_everything_imminent_is_always_included(store):
-    """An event three days out is the point of the post, featured before or not."""
+    """An event three days out is the point of the post."""
     for i, d in enumerate([1, 2, 3, 6]):
         _add(f"near{i}", d)
     chosen = pipeline.events_for_post()
     assert {e["id"] for e in chosen} == {"near0", "near1", "near2", "near3"}
 
 
-def test_window_stretches_when_the_near_term_is_quiet(store):
-    """Two events this fortnight and nine next month: reach out for them."""
-    _add("soon", 5)
-    for i in range(9):
-        _add(f"far{i}", 25 + i)
-    chosen = pipeline.events_for_post()
-    assert len(chosen) == get_settings().post_target_events
-    assert "soon" in {e["id"] for e in chosen}
+def test_everything_inside_the_window_is_included(store):
+    """Nine imminent events and five distant ones: all fourteen go out.
 
-
-def test_a_busy_near_term_is_not_diluted_by_distant_events(store):
+    Distant events used to be trimmed to fill the carousel. Now the set is
+    the whole window and `split_posts` decides how many carousels it takes.
+    """
     for i in range(9):
         _add(f"near{i}", i % 7)
     for i in range(5):
         _add(f"far{i}", 40)
     chosen = pipeline.events_for_post()
-    assert all(e["id"].startswith("near") for e in chosen)
+    assert len(chosen) == 14
+    assert len(pipeline.split_posts(chosen)) == 2
+
+
+def test_nothing_past_the_window_is_reached_for(store):
+    _add("in1", 5)
+    _add("in2", get_settings().post_max_window_days)
+    _add("out", get_settings().post_max_window_days + 1)
+    assert {e["id"] for e in pipeline.events_for_post()} == {"in1", "in2"}
 
 
 def test_too_little_to_post_returns_nothing(store):
@@ -93,14 +96,20 @@ def test_pending_submissions_never_reach_a_post(store):
     assert "unreviewed" not in {e["id"] for e in pipeline.events_for_post()}
 
 
-def test_recently_featured_events_yield_to_fresh_ones(store):
-    """Two posts a week drawing from a 45-day window would otherwise repeat."""
+def test_posting_history_does_not_change_the_selection(store):
+    """Every upcoming event is in every post, however often it has been shown.
+
+    A repeat cap ran for the first two real posts (Dec 21 and 24, 2026) and
+    was dropped: the two posts of one week carried nine events each but only
+    three in common, which read as events going missing.
+    """
     for i in range(12):
-        _add(f"far{i}", 20 + i)
+        _add(f"ev{i}", 5 + i)
     first = pipeline.events_for_post()
-    db.record_publication("instagram", "k1", "m1", {"events": [e["id"] for e in first]})
-    second = pipeline.events_for_post()
-    assert {e["id"] for e in second} != {e["id"] for e in first}
+    for n in range(5):
+        db.record_publication("instagram", f"k{n}", f"m{n}", {"events": [e["id"] for e in first]})
+    again = pipeline.events_for_post()
+    assert [e["id"] for e in again] == [e["id"] for e in first]
 
 
 def test_results_are_in_date_order(store):
@@ -110,34 +119,35 @@ def test_results_are_in_date_order(store):
     assert [e["starts_at"] for e in chosen] == sorted(e["starts_at"] for e in chosen)
 
 
-def test_a_far_event_cannot_be_republished_forever(store):
-    """Without a cap a quiet stretch republishes itself: a twelve-post
-    simulation produced five identical posts in a row."""
-    for i in range(4):
-        _add(f"far{i}", 25 + i)
-    cap = get_settings().post_max_repeats
-    seen = []
-    for n in range(cap + 2):
-        chosen = pipeline.events_for_post()
-        seen.append({e["id"] for e in chosen})
-        if chosen:
-            db.record_publication(
-                "instagram", f"k{n}", f"m{n}", {"events": [e["id"] for e in chosen]}
-            )
-    counts = db.event_feature_counts()
-    assert counts and max(counts.values()) <= cap
-    assert seen[-1] == set(), "a pool exhausted by the repeat cap should post nothing"
+def test_split_posts_is_balanced_and_keeps_date_order(store):
+    """Ten events are two carousels of five, not nine and a lonely one."""
+    per = get_settings().post_target_events
+    assert per == 9
+
+    def ids(n):
+        return [
+            {"id": f"e{i:02d}", "starts_at": f"2027-01-{1 + i // 2:02d}T18:00"} for i in range(n)
+        ]
+
+    assert [len(b) for b in pipeline.split_posts(ids(9))] == [9]
+    assert [len(b) for b in pipeline.split_posts(ids(10))] == [5, 5]
+    assert [len(b) for b in pipeline.split_posts(ids(15))] == [8, 7]
+    assert [len(b) for b in pipeline.split_posts(ids(19))] == [7, 6, 6]
+    assert pipeline.split_posts([]) == []
+    batches = pipeline.split_posts(ids(15))
+    flat = [e["id"] for b in batches for e in b]
+    assert flat == [e["id"] for e in ids(15)], "order preserved, nothing dropped or doubled"
+    # Each carousel covers a contiguous run of dates, so its cover can say which.
+    assert batches[0][-1]["starts_at"] <= batches[1][0]["starts_at"]
 
 
-def test_imminent_events_are_exempt_from_the_repeat_cap(store):
-    """A reminder days before an event is the most useful thing a roundup does."""
-    _add("soon1", 2)
-    _add("soon2", 4)
-    cap = get_settings().post_max_repeats
-    for n in range(cap + 3):
-        chosen = pipeline.events_for_post()
-        assert {e["id"] for e in chosen} == {"soon1", "soon2"}
-        db.record_publication("instagram", f"k{n}", f"m{n}", {"events": [e["id"] for e in chosen]})
+def test_no_carousel_is_ever_smaller_than_the_posting_minimum(store):
+    s = get_settings()
+    for n in range(s.post_min_events, 60):
+        rows = [{"id": str(i), "starts_at": "2027-01-01T18:00"} for i in range(n)]
+        sizes = [len(b) for b in pipeline.split_posts(rows)]
+        assert all(s.post_min_events <= k <= s.post_target_events for k in sizes), (n, sizes)
+        assert sum(sizes) == n
 
 
 def test_span_label_matches_what_the_post_actually_covers(store):
@@ -174,6 +184,25 @@ def test_caption_separates_imminent_from_later():
     # A post entirely in the near term needs no headings at all.
     cap2 = build_instagram_caption([_cap_ev(1, 3), _cap_ev(2, 5)], site_url="https://x")
     assert "THIS WEEK" not in cap2 and "LATER THIS MONTH" not in cap2
+
+
+def test_a_caption_says_which_post_of_the_day_it_is():
+    from equalnash.publish import build_instagram_caption
+
+    evs = [_cap_ev(1, 3), _cap_ev(2, 5)]
+    alone = build_instagram_caption(evs, site_url="https://x")
+    assert "Post 1 of" not in alone
+    second = build_instagram_caption(evs, site_url="https://x", part=2, parts=3)
+    assert second.splitlines()[0] == "Community events in Nashville. Post 2 of 3."
+
+
+def test_the_caption_is_not_trimmed_to_a_carousel_on_its_own():
+    """Splitting is upstream; the caption carries every event it is given."""
+    from equalnash.publish import build_instagram_caption
+
+    evs = [_cap_ev(i, 2 + i % 5) for i in range(12)]
+    cap = build_instagram_caption(evs, site_url="https://x")
+    assert all(f"Event {i}" in cap for i in range(12))
 
 
 def test_later_heading_names_the_month_it_actually_covers():

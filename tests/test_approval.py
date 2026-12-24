@@ -162,7 +162,6 @@ class TestCheckInbox:
             day=TODAY,
             ref=ref,
             manifest={"events": ["a", "b"], "slides": [], "caption": "Community events."},
-            checks=[],
             flags=[],
             site_url="https://x",
             mailbox="box@example.com",

@@ -128,7 +128,9 @@ def _later_heading(far: list[dict[str, Any]], *, today: _dt.date) -> str:
     return f"{first:%B} INTO {last:%B}".upper()
 
 
-def build_instagram_caption(events: list[dict[str, Any]], *, site_url: str) -> str:
+def build_instagram_caption(
+    events: list[dict[str, Any]], *, site_url: str, part: int = 1, parts: int = 1
+) -> str:
     """Caption crediting each organizer by @handle.
 
     Mentions are the one clickable thing Instagram allows in a caption, and
@@ -151,9 +153,7 @@ def build_instagram_caption(events: list[dict[str, Any]], *, site_url: str) -> s
 
     s = get_settings()
     today = _dt.date.today()
-    near, far = _split_near_far(
-        events[: s.post_target_events], near_days=s.post_min_window_days, today=today
-    )
+    near, far = _split_near_far(events, near_days=s.post_min_window_days, today=today)
 
     footer = [
         "Full details, addresses and registration links: link in bio.",
@@ -162,7 +162,12 @@ def build_instagram_caption(events: list[dict[str, Any]], *, site_url: str) -> s
         "",
         SUBMISSION_PROMPT,
     ]
-    header = ["Community events in Nashville.", ""]
+    # When the day needs several carousels, each says so, so a reader who
+    # lands on one knows to look for the others.
+    header = [
+        "Community events in Nashville." + (f" Post {part} of {parts}." if parts > 1 else ""),
+        "",
+    ]
     budget = IG_CAPTION_LIMIT - len("\n".join(header + footer)) - 2
 
     used: list[str] = []
@@ -210,7 +215,7 @@ def build_facebook_message(events: list[dict[str, Any]]) -> str:
     from .config import get_settings
 
     lines = ["Community events coming up in Nashville.", ""]
-    for ev in events[: get_settings().post_target_events]:
+    for ev in events:
         lines.append(_date_line(ev))
         lines.append(_tidy(ev["title"]))
         where = _tidy(ev.get("venue", ""))

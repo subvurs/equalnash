@@ -324,8 +324,7 @@ def _build_event_pages(
 def _build_preview(
     env,
     out: Path,
-    slides: list[dict[str, Any]],
-    caption: str,
+    posts: list[dict[str, Any]],
     ctx: dict[str, Any],
     *,
     ig_handle: str,
@@ -344,8 +343,7 @@ def _build_preview(
     """
     (out / "preview.html").write_text(
         env.get_template("preview.html").render(
-            slides=slides,
-            caption=plain(caption),
+            posts=[{**p, "caption": plain(p.get("caption") or "")} for p in posts],
             ig_handle=ig_handle,
             page="preview",
             **ctx,
@@ -359,8 +357,7 @@ def build(
     output_dir: Path | str,
     *,
     all_events: list[dict[str, Any]] | None = None,
-    slides: list[dict[str, Any]] | None = None,
-    caption: str = "",
+    posts: list[dict[str, Any]] | None = None,
     ig_handle: str = "equalnash",
 ) -> Path:
     """Render the site. Returns the output directory.
@@ -368,7 +365,9 @@ def build(
     ``events`` are the upcoming ones shown on the front page and on the social
     card. ``all_events`` is the full history behind the calendar and the feed;
     when omitted it falls back to ``events`` so a caller cannot accidentally
-    publish a calendar that contradicts the front page.
+    publish a calendar that contradicts the front page. ``posts`` are the
+    carousels going out next, one dict each with ``slides`` and ``caption``,
+    for the preview page.
     """
     s = get_settings()
     out = Path(output_dir)
@@ -424,7 +423,7 @@ def build(
     )
     _build_calendar(env, out, history, ctx)
     _build_event_pages(env, out, history, ctx)
-    _build_preview(env, out, slides or [], caption, ctx, ig_handle=ig_handle)
+    _build_preview(env, out, posts or [], ctx, ig_handle=ig_handle)
 
     # Feed carries history too: a subscriber's calendar should not look like
     # nothing ever happened.

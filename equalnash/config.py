@@ -74,14 +74,16 @@ class Settings(BaseSettings):
     # window stretches until the post is worth reading.
     post_min_window_days: int = Field(default=7, description="Always include everything this near")
     post_max_window_days: int = Field(default=45, description="Never reach past this")
-    post_target_events: int = Field(default=9, description="Carousel holds 10 incl. the cover")
+    # A carousel holds ten slides, the cover included. More events than that
+    # do not compete for the slots: the day's set is split into as many
+    # carousels as it needs, each covering a contiguous run of dates, and they
+    # go out one after another. Every upcoming event in the window is in every
+    # posting day's set, however often it has been shown before. A repeat cap
+    # ran for the first two posts (Dec 21 and 24, 2026) and was dropped: it
+    # made the two posts of one week carry mostly different events, and
+    # nothing told a reader of one that the other existed.
+    post_target_events: int = Field(default=9, description="Events per carousel, cover excluded")
     post_min_events: int = Field(default=2, description="Below this, skip the post entirely")
-    # How many posts a not-yet-imminent event may appear in. Without a cap,
-    # a quiet stretch republishes the same nine events every time: a twelve
-    # post simulation on the December 2026 corpus had five identical posts in
-    # a row and most events appearing seven times. An event inside the near
-    # window is exempt, because a reminder days before is the point.
-    post_max_repeats: int = Field(default=3)
 
     # --- Publishing -------------------------------------------------------
     # Off by default, deliberately. The site can publish itself safely from

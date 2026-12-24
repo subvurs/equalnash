@@ -15,9 +15,10 @@ Once a day we read the public posts of the organizations listed under
 dated, public event becomes a listing. Several organizations often announce the
 same gathering, so those are combined into one entry that credits each of them.
 
-Twice a week the same listings go out as a post on
-[@equalnash](https://www.instagram.com/equalnash/), crediting each organizer by
-name. You can see the next one before it is posted, on the
+Twice a week the same listings go out on
+[@equalnash](https://www.instagram.com/equalnash/) as a post, or as several when
+one will not hold them, crediting each organizer by name. You can see the next
+one before it is posted, on the
 [next post](https://equalnashville.com/preview.html) page.
 
 ## What this is not
@@ -32,9 +33,9 @@ Post your public Nashville event on Instagram and tag it **#equalnashville**.
 We will see it on the next daily run.
 
 That is a review, not a guarantee. A person reads every submission, and some
-will not be listed: no specific date, not open to the public, outside
-Nashville, or simply more than one post can carry. We would rather say so
-plainly than promise a listing we cannot always give.
+will not be listed: no specific date, not open to the public, or outside
+Nashville. We would rather say so plainly than promise a listing we cannot
+always give.
 
 Your account has to be a public Instagram professional account for the search
 to reach it.

@@ -23,7 +23,7 @@ import pytest
 from click.testing import CliRunner
 
 from equalnash import db, pipeline
-from equalnash.carousel import MANIFEST_NAME, read_manifest
+from equalnash.carousel import MANIFEST_NAME, manifest_posts, read_manifest
 from equalnash.cli import cli
 from equalnash.config import get_settings
 
@@ -59,40 +59,110 @@ def _add(eid: str, days_out: int, account: str = "nashvillemlkday") -> None:
     )
 
 
-def _exhaust_the_repeat_cap(ids: list[str]) -> None:
-    """Record enough posts that `ids` are all over `post_max_repeats`."""
-    for n in range(get_settings().post_max_repeats):
-        db.record_publication("instagram", f"seed-{n}", f"media-{n}", {"events": ids})
+def _only(manifest: dict) -> dict:
+    """The one carousel of a single-carousel day."""
+    posts = manifest_posts(manifest)
+    assert len(posts) == 1, [len(p["events"]) for p in posts]
+    return posts[0]
 
 
 def test_the_manifest_follows_the_post_selection_not_the_site_listing(store, tmp_path):
     """The regression test for the divergence.
 
-    Two imminent events and four distant ones, with the distant four already
-    over the repeat cap: the site lists six, a post may only carry two.
+    The site lists everything upcoming inside its horizon; a post carries
+    `events_for_post()`. A pending submission is in neither, but the two sets
+    are computed by different functions and the manifest must follow the
+    second, so the test puts an event where only one of them would see it.
     """
     _add("near1", 2)
     _add("near2", 4)
-    far = [f"far{i}" for i in range(4)]
-    for i, eid in enumerate(far):
-        _add(eid, 20 + i)
-    _exhaust_the_repeat_cap(far)
+    _add("far", get_settings().post_max_window_days + 1)  # past the post window
 
-    assert len(pipeline.upcoming()) == 6
+    listed = {e["id"] for e in pipeline.upcoming(days=60)}
     selected = {e["id"] for e in pipeline.events_for_post()}
-    assert selected == {"near1", "near2"}, "the repeat cap should have excluded the far four"
+    assert "far" in listed and selected == {"near1", "near2"}
 
     out = tmp_path / "site"
-    result = CliRunner().invoke(cli, ["build", "--output", str(out)])
+    result = CliRunner().invoke(cli, ["build", "--output", str(out), "--days", "60"])
     assert result.exit_code == 0, result.output
 
     manifest = read_manifest(out / "cards")
     assert manifest is not None
-    assert set(manifest["events"]) == selected
+    post = _only(manifest)
+    assert set(post["events"]) == selected
     # Slides: one cover plus one per selected event, and nothing else.
-    event_slides = [s for s in manifest["slides"] if s["kind"] != "cover"]
+    event_slides = [s for s in post["slides"] if s["kind"] != "cover"]
     assert {s["event_id"] for s in event_slides} == selected
-    assert len(manifest["slides"]) == len(selected) + 1
+    assert len(post["slides"]) == len(selected) + 1
+
+
+def test_more_events_than_a_carousel_holds_become_several_carousels(store, tmp_path):
+    """Fifteen events: two carousels, 8 + 7, each with its own cover, caption
+    and file names, all of it written and all of it on the preview page."""
+    for i in range(15):
+        _add(f"e{i:02d}", 1 + i * 2)
+    out = tmp_path / "site"
+    result = CliRunner().invoke(cli, ["build", "--output", str(out)])
+    assert result.exit_code == 0, result.output
+    assert "2 carousels" in result.output
+
+    posts = manifest_posts(read_manifest(out / "cards"))
+    assert [len(p["events"]) for p in posts] == [8, 7]
+    assert [(p["part"], p["parts"]) for p in posts] == [(1, 2), (2, 2)]
+    files = [sl["file"] for p in posts for sl in p["slides"]]
+    assert len(files) == len(set(files)) == 17, "no two slides may share a file name"
+    for f in files:
+        assert (out / "cards" / f).exists(), f
+    assert "Post 1 of 2." in posts[0]["caption"] and "Post 2 of 2." in posts[1]["caption"]
+    # Contiguous date ranges, in order.
+    assert posts[0]["events"][-1] < posts[1]["events"][0]
+    assert posts[0]["span"] and posts[1]["span"] and posts[0]["span"] != posts[1]["span"]
+
+    preview = (out / "preview.html").read_text(encoding="utf-8")
+    assert "Post 1 of 2" in preview and "Post 2 of 2" in preview
+    for p in posts:
+        for sl in p["slides"]:
+            assert sl["file"] in preview
+
+
+def test_a_day_of_several_carousels_posts_each_once_under_its_own_key(store, tmp_path, monkeypatch):
+    """One approval, several Instagram posts; a retry re-sends only what failed."""
+    import equalnash.publish as pub
+
+    for i in range(12):
+        _add(f"e{i:02d}", 1 + i)
+    out = tmp_path / "site"
+    assert CliRunner().invoke(cli, ["build", "--output", str(out)]).exit_code == 0
+    monkeypatch.setenv("EN_PUBLISH_ENABLED", "true")
+    monkeypatch.setenv("EN_PUBLISH_FACEBOOK", "false")
+    get_settings.cache_clear()
+
+    sent: list[str] = []
+
+    def fake_client_publish(rows, *, slides, caption, publish_key, dry_run=False):
+        if db.already_published("instagram", publish_key):
+            return None
+        sent.append(publish_key)
+        if len(sent) == 2:
+            raise RuntimeError("Instagram hiccup on the second carousel")
+        db.record_publication("instagram", publish_key, f"m-{publish_key}", {"events": []})
+        return f"m-{publish_key}"
+
+    monkeypatch.setattr(pub, "publish_instagram_carousel", fake_client_publish)
+    today = _dt.date.today().isoformat()
+    first = CliRunner().invoke(
+        cli, ["publish", "--force", "--skip-approval", "--site-dir", str(out)]
+    )
+    assert first.exit_code != 0  # the second carousel blew up
+    assert sent == [f"{today}/1", f"{today}/2"]
+
+    second = CliRunner().invoke(
+        cli, ["publish", "--force", "--skip-approval", "--site-dir", str(out)]
+    )
+    assert second.exit_code == 0, second.output
+    assert sent == [f"{today}/1", f"{today}/2", f"{today}/2"], "only the failed one is retried"
+    assert "instagram 1/2: already posted today" in second.output
+    assert db.published_on("instagram", today)
 
 
 def test_every_event_named_in_the_caption_has_a_slide(store, tmp_path):
@@ -102,11 +172,11 @@ def test_every_event_named_in_the_caption_has_a_slide(store, tmp_path):
     out = tmp_path / "site"
     assert CliRunner().invoke(cli, ["build", "--output", str(out)]).exit_code == 0
 
-    manifest = read_manifest(out / "cards")
-    titled = {s["event_id"]: s["title"] for s in manifest["slides"] if s["kind"] != "cover"}
-    for eid in manifest["events"]:
+    post = _only(read_manifest(out / "cards"))
+    titled = {s["event_id"]: s["title"] for s in post["slides"] if s["kind"] != "cover"}
+    for eid in post["events"]:
         assert eid in titled
-        assert titled[eid] in manifest["caption"]
+        assert titled[eid] in post["caption"]
 
 
 def test_every_slide_the_manifest_names_was_actually_written(store, tmp_path):
@@ -116,8 +186,7 @@ def test_every_slide_the_manifest_names_was_actually_written(store, tmp_path):
     out = tmp_path / "site"
     assert CliRunner().invoke(cli, ["build", "--output", str(out)]).exit_code == 0
 
-    manifest = read_manifest(out / "cards")
-    for sl in manifest["slides"]:
+    for sl in _only(read_manifest(out / "cards"))["slides"]:
         assert (out / "cards" / sl["file"]).exists(), sl["file"]
     assert (out / "cards" / MANIFEST_NAME).exists()
 
@@ -130,9 +199,9 @@ def test_the_preview_page_shows_the_caption_the_publisher_would_send(store, tmp_
     out = tmp_path / "site"
     assert CliRunner().invoke(cli, ["build", "--output", str(out)]).exit_code == 0
 
-    manifest = read_manifest(out / "cards")
+    post = _only(read_manifest(out / "cards"))
     preview = (out / "preview.html").read_text(encoding="utf-8")
-    for line in manifest["caption"].splitlines():
+    for line in post["caption"].splitlines():
         if line.strip():
             # The template HTML-escapes, so compare on the parts that survive.
             assert line.replace("&", "&amp;") in preview

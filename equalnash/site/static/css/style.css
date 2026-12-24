@@ -695,7 +695,19 @@ dl.facts dd {
   margin-top: 1.5rem;
 }
 
+.phones { display: flex; flex-direction: column; gap: 1.6rem; min-width: 0; }
 .phone { border: 3px solid var(--ink); min-width: 0; }
+.phone .part {
+  margin: 0;
+  font-family: var(--grot);
+  padding: 0.45rem 0.9rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--red);
+}
 .carousel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
 .carousel .slide { flex: 0 0 100%; scroll-snap-align: start; margin: 0; }
 .carousel img { display: block; width: 100%; height: auto; }
