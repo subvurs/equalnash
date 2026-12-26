@@ -1,0 +1,313 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Equal Nashville
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:4f04149e75cc35a6@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20261022
+DTEND;VALUE=DATE:20261023
+SUMMARY:Creative Justice Gallery Experience
+LOCATION:John Lewis Center for Social Justice
+DESCRIPTION:The Creative Justice Gallery Experience will be held at the J
+ ohn Lewis Center for Social Justice\, Fisk University. Join us on October
+  22-23.\nAnnounced by @fiskjlc.\nNot organized by Equal Nashville\; confi
+ rm details with the organizer.
+URL:https://equalnashville.com/#4f04149e75cc35a6
+END:VEVENT
+BEGIN:VEVENT
+UID:d6e780c3cce65bcd@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20261118T150000
+SUMMARY:Afro-Indigenous Identities Talk with Dr. Ricardo Guthrie
+LOCATION:NKA Gallery 10th Avenue N and Buchanan Street\, North Nashville\
+ , TN
+DESCRIPTION:Dr. Ricardo Guthrie of Fisk University will discuss Afro-Indi
+ genous Identities.\nAnnounced by @fiskjlc.\nNot organized by Equal Nashvi
+ lle\; confirm details with the organizer.
+URL:https://equalnashville.com/#d6e780c3cce65bcd
+END:VEVENT
+BEGIN:VEVENT
+UID:bab82c301b6db665@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20261120T170000
+DTEND;TZID=America/Chicago:20261120T220000
+SUMMARY:Comedy Set at 615 Asian Market
+LOCATION:L & L Marketplace
+DESCRIPTION:Cortney Warner will perform a 10‑minute comedy set at the i
+ naugural 615 Asian Market.\nAnnounced by @apimidtn.\nNot organized by Equ
+ al Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/#bab82c301b6db665
+END:VEVENT
+BEGIN:VEVENT
+UID:6ae57724303b12c5@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20261201
+DTEND;VALUE=DATE:20261202
+SUMMARY:Giving Tuesday Donation Drive
+DESCRIPTION:Donate to support free immigration legal representation on Gi
+ ving Tuesday.\nAnnounced by @tnjfon.\nNot organized by Equal Nashville\; 
+ confirm details with the organizer.
+URL:https://equalnashville.com/#6ae57724303b12c5
+END:VEVENT
+BEGIN:VEVENT
+UID:02667171373edd89@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20261219
+DTEND;VALUE=DATE:20261220
+SUMMARY:All I Want for Christmas is My Pay tour
+LOCATION:Kenect Nashville 800 19th Avenue S.\, Nashville\, TN
+DESCRIPTION:Downtown Nashville cleaning workers will hold a protest tour 
+ demanding unpaid wages\, starting at Kenect Nashville on Saturday\, Decem
+ ber 19.\nAnnounced by @workersdignityproject.\nNot organized by Equal Nas
+ hville\; confirm details with the organizer.
+URL:https://equalnashville.com/#02667171373edd89
+END:VEVENT
+BEGIN:VEVENT
+UID:b1c8dbc383f75ad3@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20261219T120000
+SUMMARY:Workers' Public Action for Unpaid Wages
+LOCATION:Multiple locations
+DESCRIPTION:A coordinated public action on Saturday\, Dec 19\, 2026 a
+ t three downtown sites (12 pm Kenect Nashville\, 1 pm Airbnb\, 2 pm
+  Jeff Ruby’s) to demand unpaid wages.\nAnnounced by @workersdignityproj
+ ect.\nNot organized by Equal Nashville\; confirm details with the organiz
+ er.
+URL:https://equalnashville.com/#b1c8dbc383f75ad3
+END:VEVENT
+BEGIN:VEVENT
+UID:fbce8ebde82d7be2@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20261222T160000
+SUMMARY:Toy and Food Giveaway
+LOCATION:Plaza Mariachi 3955 Nolensville Pike\, Nashville\, TN 37211
+DESCRIPTION:Conexión Américas and Nashville Noticias will distribute to
+ ys\, fresh chicken\, and food boxes to families at Plaza Mariachi.\nAnnou
+ nced by @conexionamericas.\nNot organized by Equal Nashville\; confirm de
+ tails with the organizer.
+URL:https://equalnashville.com/#fbce8ebde82d7be2
+END:VEVENT
+BEGIN:VEVENT
+UID:c730013c64c2be23@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20261226T090000
+DTEND;TZID=America/Chicago:20261226T140000
+SUMMARY:Extended Vehicle Registration - Saturday
+LOCATION:Davidson County Clerk’s Office 700 President Ronald Reagan Way
+ \, Nashville\, TN 37210
+DESCRIPTION:Special weekend session for vehicle registration and title se
+ rvices. Open to the public before the new law takes effect.\nAnnounced by
+  @tnimmigrant.\nNot organized by Equal Nashville\; confirm details with t
+ he organizer.
+URL:https://equalnashville.com/#c730013c64c2be23
+END:VEVENT
+BEGIN:VEVENT
+UID:4989da4a94b96492@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20261227T090000
+DTEND;TZID=America/Chicago:20261227T140000
+SUMMARY:Extended Vehicle Registration - Sunday
+LOCATION:Davidson County Clerk’s Office 700 President Ronald Reagan Way
+ \, Nashville\, TN 37210
+DESCRIPTION:Special weekend session for vehicle registration and title se
+ rvices. Open to the public before the new law takes effect.\nAnnounced by
+  @tnimmigrant.\nNot organized by Equal Nashville\; confirm details with t
+ he organizer.
+URL:https://equalnashville.com/#4989da4a94b96492
+END:VEVENT
+BEGIN:VEVENT
+UID:4a904883ea75031d@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20270102
+DTEND;VALUE=DATE:20270103
+SUMMARY:Winter Canvassing Resumption
+DESCRIPTION:Open Table Nashville will resume winter canvassing on Jan 2
+ \, if the winter overflow shelter opens.\nAnnounced by @opentablenashvill
+ e.\nNot organized by Equal Nashville\; confirm details with the organizer
+ .
+URL:https://equalnashville.com/#4a904883ea75031d
+END:VEVENT
+BEGIN:VEVENT
+UID:f486bfc3c4167539@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270110T150000
+SUMMARY:Women of Faith | MLK Week 2027
+LOCATION:Scarritt Bennett Center
+DESCRIPTION:Join us for an inspiring afternoon of faith\, fellowship\, an
+ d meaningful conversation as women of faith gather to share\, uplift\, an
+ d encourage one another.\nAnnounced by @nashvillemlkday.\nNot organized b
+ y Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/#f486bfc3c4167539
+END:VEVENT
+BEGIN:VEVENT
+UID:90a8789a3fb02cd6@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20270111
+DTEND;VALUE=DATE:20270112
+SUMMARY:MLK Day of Service: Citywide Day of Prayer
+LOCATION:Across Nashville\, TN
+DESCRIPTION:A citywide day of prayer on Martin Luther King Jr. Day\, invi
+ ting churches\, families\, and community members across Nashville to unit
+ e in faith and pray for families\, peace\, leaders\, schools\, and those 
+ in need.\nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashvill
+ e\; confirm details with the organizer.
+URL:https://equalnashville.com/#90a8789a3fb02cd6
+END:VEVENT
+BEGIN:VEVENT
+UID:cd2e0352afaaee15@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270112T180000
+SUMMARY:MLK Inaugural Great Debate
+LOCATION:Meharry Medical College
+DESCRIPTION:Talented high school students will take center stage to engag
+ e in thought‑provoking dialogue at the 2027 MLK Inaugural Great Debate.
+ \nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashville\; conf
+ irm details with the organizer.
+URL:https://equalnashville.com/#cd2e0352afaaee15
+END:VEVENT
+BEGIN:VEVENT
+UID:c3ac0ef50ae153fd@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270114T073000
+DTEND;TZID=America/Chicago:20270114T100000
+SUMMARY:MLK Labor & Human Rights Breakfast
+LOCATION:Scarritt Bennett Center - Laskey Hall
+DESCRIPTION:Join us for a morning of conversation\, reflection\, and acti
+ on celebrating the ongoing fight for justice\, equality\, and human right
+ s.\nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashville\; co
+ nfirm details with the organizer.
+URL:https://equalnashville.com/#c3ac0ef50ae153fd
+END:VEVENT
+BEGIN:VEVENT
+UID:63aa1aadc4477f56@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270114T183000
+SUMMARY:MLK Week Worship
+LOCATION:Fifteenth Avenue Baptist Church
+DESCRIPTION:An inspiring evening of worship\, unity\, and reflection cele
+ brating the legacy of Dr. Martin Luther King Jr.\, hosted at Fifteenth Av
+ enue Baptist Church.\nAnnounced by @nashvillemlkday.\nNot organized by Eq
+ ual Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/#63aa1aadc4477f56
+END:VEVENT
+BEGIN:VEVENT
+UID:576d5e27cb9d9e6f@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270115T180000
+SUMMARY:5th Annual MLK Day Awards Gala
+LOCATION:Omni Hotel
+DESCRIPTION:The 5th Annual MLK Day Awards Gala will be held on Friday\, J
+ anuary 15 at the Omni Hotel. Doors open at 6 p.m.\nAnnounced by @nashvi
+ llemlkday.\nNot organized by Equal Nashville\; confirm details with the o
+ rganizer.
+URL:https://equalnashville.com/#576d5e27cb9d9e6f
+END:VEVENT
+BEGIN:VEVENT
+UID:edbd3bdd8df6a5c8@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270117
+SUMMARY:API Clarksville Gala
+LOCATION:Valor Hall
+DESCRIPTION:The second annual API Clarksville Gala will be held on Januar
+ y 16\, 2027 at Valor Hall.\nAnnounced by @apimidtn.\nNot organized by Equ
+ al Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/#edbd3bdd8df6a5c8
+END:VEVENT
+BEGIN:VEVENT
+UID:763b6cec37279b43@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270117
+SUMMARY:Workers Dignity Project Wage Recovery Action
+DESCRIPTION:Second action organized by the Workers Dignity Project to dem
+ and unpaid wages from Jeff Ruby’s\, Hotel Kenect\, Apex Apartments and 
+ related property managers.\nAnnounced by @workersdignityproject.\nNot org
+ anized by Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/#763b6cec37279b43
+END:VEVENT
+BEGIN:VEVENT
+UID:70a4fc2eb6b52e04@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270116T090000
+DTEND;TZID=America/Chicago:20270116T133000
+SUMMARY:MLK Youth Symposium
+LOCATION:Martin Luther King Jr. Magnet School
+DESCRIPTION:The 2027 MLK Youth Symposium for ages 7-18 will be held at Ma
+ rtin Luther King Jr. Magnet School on Saturday\, Jan 16\, with registra
+ tion beginning at 8:30 AM and programming from 9:00 AM to 1:30 PM.\
+ nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashville\; confi
+ rm details with the organizer.
+URL:https://equalnashville.com/#70a4fc2eb6b52e04
+END:VEVENT
+BEGIN:VEVENT
+UID:8cb6db706cb6acd2@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270116T110000
+DTEND;TZID=America/Chicago:20270116T130000
+SUMMARY:Walk with Shawn - MLK Day of Service
+LOCATION:Hadley Park 1025 28th Ave. N.\, Nashville\, TN 37208
+DESCRIPTION:Join HRC Nashville for a community walk honoring Dr. Martin L
+ uther King Jr. and celebrating the life of Shawn Dromgoole on MLK Day of 
+ Service.\nAnnounced by @hrc_nash.\nNot organized by Equal Nashville\; con
+ firm details with the organizer.
+URL:https://equalnashville.com/#8cb6db706cb6acd2
+END:VEVENT
+BEGIN:VEVENT
+UID:2f0d485abf01799d@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+SUMMARY:MLK Day Youth Rally
+DESCRIPTION:Join the 2027 MLK Day Youth Rally to celebrate Dr. Martin Lut
+ her King Jr.’s legacy and inspire young leaders.\nAnnounced by @nashvil
+ lemlkday.\nNot organized by Equal Nashville\; confirm details with the or
+ ganizer.
+URL:https://equalnashville.com/#2f0d485abf01799d
+END:VEVENT
+BEGIN:VEVENT
+UID:54871584e75174f4@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+SUMMARY:MLK Day March
+DESCRIPTION:Join the community march on Jan 18\, 2027 to honor Dr. Ma
+ rtin Luther King Jr.'s legacy and work toward building the Beloved Commun
+ ity.\nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashville\; 
+ confirm details with the organizer.
+URL:https://equalnashville.com/#54871584e75174f4
+END:VEVENT
+BEGIN:VEVENT
+UID:9b346f728eeae090@equalnash
+DTSTAMP:20261226T163544Z
+DTSTART;TZID=America/Chicago:20270118T100000
+SUMMARY:2027 MLK Day Convocation
+LOCATION:TSU Gentry Center
+DESCRIPTION:Join us for the 2027 MLK Day Convocation to honor Dr. Martin 
+ Luther King Jr.’s legacy and renew our commitment to service\, equality
+ \, and the Beloved Community.\nAnnounced by @nashvillemlkday.\nNot organi
+ zed by Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/#9b346f728eeae090
+END:VEVENT
+END:VCALENDAR
