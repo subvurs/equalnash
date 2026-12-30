@@ -102,7 +102,7 @@ def render(events: list[dict[str, Any]], *, site_url: str, name: str) -> str:
             desc = f"{desc}\nAnnounced by {credit}." if desc else f"Announced by {credit}."
         desc += "\nNot organized by Equal Nashville; confirm details with the organizer."
         lines.append(_fold(f"DESCRIPTION:{_escape(desc)}"))
-        lines.append(f"URL:{site_url.rstrip('/')}/#{e['id']}")
+        lines.append(f"URL:{site_url.rstrip('/')}/events/{e['id']}.html")
         lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"

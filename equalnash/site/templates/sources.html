@@ -10,9 +10,15 @@
 </section>
 <ul class="source-list">
   {% for s in sources %}
-  <li><a href="https://www.instagram.com/{{ s.username }}/" rel="noopener">@{{ s.username }}</a></li>
+  <li>
+    <a href="{{ base_path }}/org/{{ s.username }}.html">@{{ s.username }}</a>
+    <span class="note">{% if s.upcoming %}{{ s.upcoming }} upcoming{% else %}nothing upcoming{% endif %}</span>
+    <a class="ext" href="https://www.instagram.com/{{ s.username }}/" rel="noopener">Instagram</a>
+  </li>
   {% endfor %}
 </ul>
+<p class="aside">Each organization has its own page here with everything it has
+   announced, and its own calendar feed to subscribe to.</p>
 <p class="aside">Know an organization we should be reading? Their account has to
    be a public Instagram professional account for the search to reach it.
    Organizations not on this list can still put an event in front of us by

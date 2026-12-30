@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}@{{ handle }} | {{ config.site_name }}{% endblock %}
+{% block description %}Events announced by @{{ handle }} on Instagram, as listed on {{ config.site_name }}.{% endblock %}
+{% block content %}
+<section class="intro">
+  <span class="eyebrow">Organization</span>
+  <h1>@{{ handle }}</h1>
+  <p>Events this account has announced publicly on Instagram, as we read them.
+     We do not speak for them; every listing links back to their post.</p>
+</section>
+<p class="cal-note">
+  <a href="{{ profile }}" rel="noopener">@{{ handle }} on Instagram</a>
+  <span class="sep">/</span>
+  <a href="{{ base_path }}/org/{{ handle }}.ics">Subscribe to their events</a>
+  <span class="sep">/</span>
+  <a href="{{ base_path }}/sources.html">All organizations</a>
+</p>
+
+{% if grouped %}
+{% include "_listing.html" %}
+{% else %}
+<p class="empty">Nothing upcoming from this account is listed right now. The
+   calendar is rebuilt every morning.</p>
+{% endif %}
+
+{% if past %}
+<section class="org-past">
+  <h2>Earlier <span class="note">{{ past_total }} event{{ '' if past_total == 1 else 's' }}</span></h2>
+  <ul class="past-list">
+    {% for p in past %}
+    <li><span class="when">{{ p.date_label }}</span> <a href="{{ base_path }}/events/{{ p.id }}.html">{{ p.title }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

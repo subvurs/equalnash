@@ -21,6 +21,15 @@ one will not hold them, crediting each organizer by name. You can see the next
 one before it is posted, on the
 [next post](https://equalnashville.com/preview.html) page.
 
+## Taking the calendar with you
+
+Every event page has an add-to-calendar link and its own `.ics` file. The whole
+calendar is a feed at `/events.ics`; each organization has a page
+(`/org/<handle>.html`) and a feed of its own, and so does each category
+(`/category/<slug>.html`). Upcoming events are also published as plain data at
+`/events.json`, with the same credits and the same caveats, for anyone who
+would rather build on the calendar than scrape it.
+
 ## What this is not
 
 We are not the organizer of any event listed here, and a listing is not an

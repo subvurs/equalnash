@@ -1,0 +1,11 @@
+{#- The category row. `categories` are the ones with something upcoming;
+    `current` is the slug of the page being viewed, or undefined. -#}
+{% set cur = current if current is defined else "" %}
+{% if categories %}
+<nav class="chips" aria-label="Categories">
+  <a href="{{ base_path }}/"{% if not cur %} aria-current="page"{% endif %}>All</a>
+  {% for c in categories %}
+  <a href="{{ base_path }}/category/{{ c.slug }}.html"{% if cur == c.slug %} aria-current="page"{% endif %}>{{ c.label }} <span class="n">{{ c.count }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}

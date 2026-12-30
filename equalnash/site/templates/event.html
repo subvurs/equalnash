@@ -14,7 +14,12 @@
     {% if event.venue %}<dt>Where</dt><dd>{{ event.venue }}{% if event.address %}<br>{{ event.address }}{% endif %}</dd>{% endif %}
     {% if event.cost %}<dt>Cost</dt><dd>{{ event.cost }}</dd>{% endif %}
     {% if event.registration_url %}<dt>Register</dt><dd><a href="{{ event.registration_url }}" rel="noopener">{{ event.registration_url }}</a></dd>{% endif %}
-    <dt>Calendar</dt><dd><a href="{{ base_path }}/events.ics">Subscribe to the feed</a></dd>
+    {% if event.category_label %}<dt>Category</dt><dd><a href="{{ base_path }}/category/{{ event.category }}.html">{{ event.category_label }}</a></dd>{% endif %}
+    <dt>Save it</dt><dd class="save">
+      <a href="{{ event.gcal }}" rel="noopener">Add to Google Calendar</a>
+      <span class="sep">/</span><a href="{{ base_path }}/events/{{ event.id }}.ics">Download .ics</a>
+      <span class="sep">/</span><a href="{{ base_path }}/events.ics">Subscribe to everything</a>
+    </dd>
   </dl>
 
   {% if event.description %}<p class="event-desc">{{ event.description }}</p>{% endif %}
@@ -29,6 +34,7 @@
       <li>
         {% if p.profile %}<a class="handle" href="{{ p.profile }}" rel="noopener">{{ p.label }}</a>{% else %}<span class="handle">{{ p.label }}</span>{% endif %}
         <a class="permalink" href="{{ p.permalink }}" rel="noopener">Read the post</a>
+        {% if p.org_slug %}<a class="more" href="{{ base_path }}/org/{{ p.org_slug }}.html">All their events</a>{% endif %}
         <span class="when">{{ p.posted_label }}</span>
       </li>
       {% endfor %}
@@ -36,6 +42,9 @@
     <p class="aside">We are not the organizer. These details come from the public
        posts above and may have changed since. Confirm with the organization
        before you travel.</p>
+    <p class="correction">Something wrong, or would the organization rather this
+       were not listed?
+       {% if event.correction.mailto %}<a href="{{ event.correction.mailto }}">Tell us</a> and we will correct or remove it.{% else %}Tell us on <a href="{{ event.correction.instagram }}" rel="noopener">@{{ config.instagram_handle }}</a> and we will correct or remove it.{% endif %}</p>
   </section>
 </article>
 {% endblock %}

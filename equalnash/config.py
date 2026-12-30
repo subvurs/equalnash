@@ -32,6 +32,9 @@ class Settings(BaseSettings):
 
     # --- Site -------------------------------------------------------------
     site_name: str = Field(default="Equal Nashville")
+    # The account the carousels go out under, and where the site sends
+    # corrections when no contact address is configured.
+    instagram_handle: str = Field(default="equalnash")
     site_tagline: str = Field(default="Community events across Nashville, in one place")
     # Defaults to the GitHub Pages URL so the site works the moment it is
     # pushed. The custom domain is equalnashville.com; set
@@ -135,6 +138,11 @@ class Settings(BaseSettings):
     smtp_email: str = Field(default="")
     smtp_app_password: str = Field(default="")
     review_notify_email: str = Field(default="")
+    # Printed on every event page as the correction address. Empty means the
+    # site points corrections at the Instagram account instead, which the
+    # About page already names; set it only once an address is meant to be
+    # public, because a mailto on a public site is public.
+    contact_email: str = Field(default="")
 
     # --- Pipeline tuning --------------------------------------------------
     fetch_posts_per_account: int = Field(default=25)

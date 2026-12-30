@@ -186,7 +186,7 @@ def events(days: int | None, as_json: bool) -> None:
     if as_json:
         click.echo(_json.dumps(rows, indent=1))
         return
-    t = Table("when", "title", "venue", "sources", "conf")
+    t = Table("when", "title", "venue", "category", "sources", "conf")
     for e in rows:
         when = e["starts_at"].replace("T", " ")
         if e["all_day"]:
@@ -195,6 +195,7 @@ def events(days: int | None, as_json: bool) -> None:
             when,
             e["title"][:46],
             (e["venue"] or "")[:24],
+            e.get("category") or "-",
             ", ".join("@" + a for a in e["accounts"][:3]),
             f"{e['confidence']:.2f}",
         )
@@ -581,6 +582,74 @@ def merge(keep: str, drop: str, dry_run: bool) -> None:
     merged = next(e for e in db.list_events(publishable_only=False) if e["id"] == k["id"])
     console.print(f"[green]merged[/] - now {len(merged['posts'])} post(s) from {_describe(merged)}")
     console.print("[blue]the site and the next post pick it up on the next build[/]")
+
+
+@cli.command()
+@click.argument("event")
+@click.argument("slug")
+def category(event: str, slug: str) -> None:
+    """Set an event's category by hand: `equalnash category 2f0d485a labor`.
+
+    A category set here is kept: a later announcement of the same event fills
+    an empty category but never overwrites one.
+    """
+    from .categories import SLUGS, label_for, normalize
+
+    chosen = normalize(slug)
+    if slug.strip().lower() not in SLUGS and chosen == "community" and slug.strip() != "community":
+        console.print(f"[red]{slug!r} is not a category.[/] One of: " + ", ".join(SLUGS))
+        raise SystemExit(1)
+    ev = _resolve_event(db.list_events(publishable_only=False), event, "event")
+    db.set_event_category(ev["id"], chosen)
+    console.print(f"[green]{label_for(chosen)}[/]  {_describe(ev)}")
+
+
+@cli.command()
+@click.option("--limit", default=60, show_default=True, help="At most this many events")
+@click.option("--all", "include_past", is_flag=True, help="Past events too, not only upcoming")
+def categorize(limit: int, include_past: bool) -> None:
+    """Give a category to events that have none, one short model call each.
+
+    Events stored before categories existed (Dec 2026) have an empty one.
+    Extraction fills the field for everything new, so this is a backfill and
+    a repair tool, not part of the daily run. A failed call leaves the event
+    blank for next time; nothing here can stop a build.
+    """
+    from . import llm
+    from .categories import label_for, normalize, prompt_list
+    from .llm import RouterError
+
+    since = None if include_past else _dt.date.today().isoformat()
+    rows = db.events_missing_category(since=since)[:limit]
+    if not rows:
+        console.print("[green]every event has a category[/]")
+        return
+    system = (
+        "You classify Nashville community events into exactly one category. "
+        f"Answer with one of: {prompt_list()}. "
+        'Answer "community" when none clearly fits. Output the category only.'
+    )
+    done = failed = 0
+    for e in rows:
+        user = (
+            f"TITLE: {e['title']}\nVENUE: {e.get('venue') or ''}\n"
+            f"ABOUT: {e.get('description') or ''}"
+        )
+        try:
+            raw = llm.complete(system=system, user=user, allow_escalation=False)
+        except (RouterError, ValueError) as exc:
+            failed += 1
+            console.print(f"  [yellow]skipped[/] {e['title'][:48]}: {str(exc)[:80]}")
+            continue
+        slug = normalize(raw.strip().strip('"').strip("."))
+        db.set_event_category(e["id"], slug)
+        done += 1
+        console.print(f"  {label_for(slug):18} {e['starts_at'][:10]}  {e['title'][:52]}")
+    console.print(
+        f"[green]{done} categorized[/]"
+        + (f", [yellow]{failed} left blank[/]" if failed else "")
+        + "; the site picks them up on the next build"
+    )
 
 
 @cli.command()

@@ -164,6 +164,8 @@ def _merge(primary: dict[str, Any], cand: Candidate) -> dict[str, Any]:
             out[field] = value
     if len(cand.description) > len(out.get("description", "")):
         out["description"] = cand.description
+    if not out.get("category"):
+        out["category"] = cand.category
     # A second independent announcement is corroboration.
     out["confidence"] = min(1.0, max(out.get("confidence", 0.0), cand.confidence) + 0.1)
     # If we had no time and this one does, take it.
@@ -190,6 +192,7 @@ def candidate_to_event(cand: Candidate) -> dict[str, Any]:
         "registration_url": cand.registration_url,
         "confidence": cand.confidence,
         "status": "draft",
+        "category": cand.category,
     }
 
 

@@ -826,3 +826,94 @@ footer .built {
   .masthead nav, .dots, .skip, .preview-notes { display: none; }
   a { text-decoration: none; }
 }
+
+/* ---------- Categories, organizations, saving ---------- */
+
+/* The chip row: a strip of small ink labels, the way a bill lists the acts
+   across the bottom. The current one reverses out. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1.1rem 0 0.4rem;
+  font-family: var(--grot);
+}
+.chips a {
+  display: inline-block;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.55rem;
+}
+.chips a:hover { color: var(--red); border-color: var(--red); }
+.chips a[aria-current="page"] { background: var(--ink); color: var(--stock); }
+.chips .n { color: var(--red); margin-left: 0.25rem; }
+.chips a[aria-current="page"] .n { color: var(--stock); opacity: 0.8; }
+
+.event-meta .cat {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--blue);
+}
+
+dl.facts dd.save .sep { padding: 0 0.45rem; color: var(--rule); }
+
+.cal-note .sep { padding: 0 0.45rem; color: var(--rule); }
+
+.correction {
+  margin: 0.2rem 0 1.4rem;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  max-width: var(--measure-text);
+  border-left: 6px solid var(--red);
+  padding: 0.3rem 0 0.3rem 0.8rem;
+}
+
+.announce-list .more { font-size: 0.88rem; }
+
+.source-list .ext { flex: 0 0 auto; font-family: var(--serif); font-weight: 400; color: var(--red); font-size: 0.88rem; }
+
+.org-past { margin-top: 2rem; }
+.org-past h2 {
+  font-family: var(--poster);
+  font-weight: 400;
+  font-size: 1.5rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin: 0 0 0.2rem;
+  padding-bottom: 0.2rem;
+  border-bottom: 4px solid var(--ink);
+}
+.org-past h2 .note {
+  font-family: var(--grot);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-soft);
+}
+.past-list { list-style: none; padding: 0; margin: 0; }
+.past-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  align-items: baseline;
+  padding: 0.45rem 0.4rem;
+  border-bottom: 1px solid var(--rule);
+}
+.past-list li:nth-child(even) { background: var(--stock-2); }
+.past-list .when {
+  font-family: var(--grot);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  flex: 0 0 7rem;
+}
+.past-list a { color: var(--ink); text-decoration: none; }
+.past-list a:hover { color: var(--red); }

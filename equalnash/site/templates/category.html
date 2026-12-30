@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ category.label }} | {{ config.site_name }}{% endblock %}
+{% block description %}{{ category.label }} events coming up in Nashville, from the organizations that announced them.{% endblock %}
+{% block content %}
+<section class="intro">
+  <span class="eyebrow">{{ events|length }} event{{ '' if events|length == 1 else 's' }} ahead</span>
+  <h1>{{ category.label }}</h1>
+</section>
+{% with current = category.slug %}{% include "_chips.html" %}{% endwith %}
+<p class="cal-note">
+  <a href="{{ base_path }}/category/{{ category.slug }}.ics">Subscribe to {{ category.label|lower }} events</a>
+  in your calendar app, or see <a href="{{ base_path }}/">everything coming up</a>.
+</p>
+{% if grouped %}
+{% include "_listing.html" %}
+{% else %}
+<p class="empty">Nothing in this category is listed right now.</p>
+{% endif %}
+{% endblock %}

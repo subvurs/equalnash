@@ -13,15 +13,18 @@ from __future__ import annotations
 
 import calendar as _cal
 import datetime as _dt
+import json
 import shutil
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, urlencode
 
 import jinja2
 
+from ..categories import CATEGORIES, label_for
 from ..config import get_settings
 from ..ics import render as render_ics
-from ..sources import active_sources, credit_for
+from ..sources import SUBMISSION_ACCOUNT, active_sources, credit_for, is_submission
 from ..text import plain, plain_event
 
 #: Sunday first, matching how a wall calendar in Nashville is printed. The
@@ -58,8 +61,82 @@ def _with_credits(event: dict[str, Any]) -> dict[str, Any]:
     out = dict(event)
     for field in ("sources", "posts"):
         rows = out.get(field) or []
-        out[field] = [{**row, **credit_for(row.get("account", ""))} for row in rows]
+        out[field] = [
+            {
+                **row,
+                **credit_for(row.get("account", "")),
+                # The organization's own page on this site. Empty for a
+                # submission: there is no account to build one for.
+                "org_slug": "" if is_submission(row.get("account", "")) else row.get("account", ""),
+            }
+            for row in rows
+        ]
+    cat = out.get("category") or ""
+    out["category"] = cat
+    out["category_label"] = label_for(cat) if cat else ""
     return out
+
+
+def _event_url(event: dict[str, Any], site_url: str) -> str:
+    return f"{site_url.rstrip('/')}/events/{event['id']}.html"
+
+
+def _gcal_link(event: dict[str, Any], *, page_url: str) -> str:
+    """A Google Calendar "add this" link, built the way their template URL wants.
+
+    Times are stated in Nashville's zone via ``ctz`` rather than converted, so
+    the event lands at the hour the organizer printed. An event with no end is
+    given two hours, which is what calendar apps assume anyway.
+    """
+    start = event["starts_at"]
+    if event.get("all_day"):
+        d = _dt.date.fromisoformat(start[:10])
+        dates = f"{d:%Y%m%d}/{d + _dt.timedelta(days=1):%Y%m%d}"
+    else:
+        s_dt = _dt.datetime.fromisoformat(start[:16])
+        e_dt = (
+            _dt.datetime.fromisoformat(event["ends_at"][:16])
+            if event.get("ends_at")
+            else s_dt + _dt.timedelta(hours=2)
+        )
+        if e_dt <= s_dt:
+            e_dt = s_dt + _dt.timedelta(hours=2)
+        dates = f"{s_dt:%Y%m%dT%H%M%S}/{e_dt:%Y%m%dT%H%M%S}"
+    credit = ", ".join("@" + a for a in event.get("accounts", []) if a and not is_submission(a))
+    details = (event.get("description") or "").strip()
+    if credit:
+        details = f"{details}\n\nAnnounced by {credit}." if details else f"Announced by {credit}."
+    details += f"\n\nDetails and links: {page_url}"
+    where = ", ".join(x for x in (event.get("venue"), event.get("address")) if x)
+    params = {
+        "action": "TEMPLATE",
+        "text": event["title"],
+        "dates": dates,
+        "details": details,
+        "ctz": "America/Chicago",
+    }
+    if where:
+        params["location"] = where
+    return "https://calendar.google.com/calendar/render?" + urlencode(params, quote_via=quote)
+
+
+def _correction_link(event: dict[str, Any], *, page_url: str, s) -> dict[str, str]:
+    """Where "something is wrong with this listing" goes.
+
+    A prefilled mail when a contact address is configured; otherwise the
+    Instagram account, which is the channel the About page already names.
+    The event id is in the subject so a reply can be acted on without a
+    search, by a person now and by the inbox reader later.
+    """
+    if s.contact_email:
+        subject = f"[{s.site_name}] Correction: {event['title']} ({event['id'][:8]})"
+        body = f"Listing: {page_url}\n\nWhat is wrong, or should this listing be removed?\n\n"
+        return {
+            "mailto": f"mailto:{s.contact_email}?"
+            + urlencode({"subject": subject, "body": body}, quote_via=quote),
+            "instagram": "",
+        }
+    return {"mailto": "", "instagram": f"https://www.instagram.com/{s.instagram_handle}/"}
 
 
 def _day_anchor(iso_date: str) -> str:
@@ -281,12 +358,19 @@ def _build_event_pages(
     link, and crucially every organization that announced it with a link to
     each post — lives here. A title anywhere on the site points at this page.
     """
+    s = get_settings()
     today = _dt.date.today()
     ev_dir = out / "events"
     ev_dir.mkdir(exist_ok=True)
     for ev in all_events:
         d = _dt.date.fromisoformat(ev["starts_at"][:10])
         e = dict(ev)
+        e.setdefault("category", "")
+        e.setdefault("category_label", label_for(e["category"]) if e["category"] else "")
+        page_url = _event_url(ev, s.site_url)
+        e["page_url"] = page_url
+        e["gcal"] = _gcal_link(ev, page_url=page_url)
+        e["correction"] = _correction_link(ev, page_url=page_url, s=s)
         e["is_past"] = d < today
         e["date_label"] = d.strftime("%A, %B %-d, %Y")
         e["time_label"] = "All day" if ev.get("all_day") else _time_label(ev)
@@ -306,6 +390,7 @@ def _build_event_pages(
                 "account": p.get("account", ""),
                 "label": p.get("label", "@" + p.get("account", "")),
                 "profile": p.get("profile", ""),
+                "org_slug": p.get("org_slug", ""),
                 "permalink": p.get("permalink", ""),
                 "posted_label": (
                     _dt.date.fromisoformat(p["posted_at"][:10]).strftime("%b %-d")
@@ -318,7 +403,197 @@ def _build_event_pages(
         (ev_dir / f"{ev['id']}.html").write_text(
             env.get_template("event.html").render(event=e, page="event", **ctx), encoding="utf-8"
         )
+        # One event, one file, so "add to my calendar" is a download and not
+        # a subscription to everything.
+        (ev_dir / f"{ev['id']}.ics").write_text(
+            render_ics([ev], site_url=s.site_url, name=ev["title"]), encoding="utf-8"
+        )
     return len(all_events)
+
+
+def _build_org_pages(
+    env,
+    out: Path,
+    all_events: list[dict[str, Any]],
+    upcoming: list[dict[str, Any]],
+    ctx: dict[str, Any],
+) -> dict[str, int]:
+    """One page and one feed per organization.
+
+    Built for every account that appears on any event plus every active
+    source, so a link to an organization never dangles and a newly added
+    source has a page from its first day, even before its first event. An
+    event announced by three organizations is on all three pages; that is the
+    point, not a duplication. Returns the count of upcoming events per handle,
+    for the Sources page.
+    """
+    s = get_settings()
+    today = _dt.date.today()
+    org_dir = out / "org"
+    org_dir.mkdir(exist_ok=True)
+    handles: set[str] = {src.username for src in active_sources()}
+    for ev in all_events:
+        handles.update(a for a in ev.get("accounts", []) if a and not is_submission(a))
+    handles.discard(SUBMISSION_ACCOUNT)
+
+    upcoming_ids = {e["id"] for e in upcoming}
+    counts: dict[str, int] = {}
+    for handle in sorted(handles):
+        theirs = [ev for ev in all_events if handle in (ev.get("accounts") or [])]
+        ahead = [ev for ev in theirs if ev["id"] in upcoming_ids]
+        ahead.sort(key=lambda ev: ev["starts_at"])
+        past = [ev for ev in theirs if _dt.date.fromisoformat(ev["starts_at"][:10]) < today]
+        past.sort(key=lambda ev: ev["starts_at"], reverse=True)
+        counts[handle] = len(ahead)
+        prepared = []
+        for ev in ahead:
+            e = dict(ev)
+            e["time_label"] = _time_label(ev)
+            e.setdefault("org_count", len(ev.get("accounts") or []))
+            prepared.append(e)
+        (org_dir / f"{handle}.html").write_text(
+            env.get_template("org.html").render(
+                handle=handle,
+                profile=f"https://www.instagram.com/{handle}/",
+                grouped=_group_by_day(prepared),
+                upcoming_count=len(ahead),
+                past=[
+                    {
+                        **p,
+                        "date_label": _dt.date.fromisoformat(p["starts_at"][:10]).strftime(
+                            "%b %-d, %Y"
+                        ),
+                    }
+                    for p in past[:40]
+                ],
+                past_total=len(past),
+                page="sources",
+                **ctx,
+            ),
+            encoding="utf-8",
+        )
+        (org_dir / f"{handle}.ics").write_text(
+            render_ics(theirs, site_url=s.site_url, name=f"@{handle} via {s.site_name}"),
+            encoding="utf-8",
+        )
+    return counts
+
+
+def _category_chips(upcoming: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The categories present among upcoming events, in list order, with
+    counts. Categories with nothing ahead get no chip and no page: an empty
+    filter page is a dead end."""
+    counts: dict[str, int] = {}
+    for ev in upcoming:
+        c = ev.get("category") or ""
+        if c:
+            counts[c] = counts.get(c, 0) + 1
+    return [
+        {"slug": slug, "label": label, "count": counts[slug]}
+        for slug, label in CATEGORIES
+        if slug in counts
+    ]
+
+
+def _build_category_pages(
+    env,
+    out: Path,
+    prepared_upcoming: list[dict[str, Any]],
+    all_events: list[dict[str, Any]],
+    chips: list[dict[str, Any]],
+    ctx: dict[str, Any],
+) -> int:
+    """One listing page and one feed per category that has something ahead.
+
+    Pages, not a script: the site loads nothing and runs nothing, so a filter
+    is a URL. The feed for a category carries its history like the main feed
+    does, so a subscriber's calendar does not look like nothing ever happened.
+    """
+    s = get_settings()
+    cat_dir = out / "category"
+    cat_dir.mkdir(exist_ok=True)
+    for chip in chips:
+        slug = chip["slug"]
+        mine = [e for e in prepared_upcoming if (e.get("category") or "") == slug]
+        (cat_dir / f"{slug}.html").write_text(
+            env.get_template("category.html").render(
+                category=chip,
+                categories=chips,
+                grouped=_group_by_day(mine),
+                events=mine,
+                page="home",
+                **ctx,
+            ),
+            encoding="utf-8",
+        )
+        history = [e for e in all_events if (e.get("category") or "") == slug]
+        (cat_dir / f"{slug}.ics").write_text(
+            render_ics(history, site_url=s.site_url, name=f"{chip['label']} via {s.site_name}"),
+            encoding="utf-8",
+        )
+    return len(chips)
+
+
+def _write_events_json(out: Path, upcoming: list[dict[str, Any]], *, horizon: int) -> None:
+    """The upcoming calendar as data, for anyone who would rather not scrape.
+
+    Only what the site itself shows: upcoming, publishable events with the
+    organizers credited the way the pages credit them. A submission carries no
+    handle, so it is credited as a submission and never as the placeholder
+    account name.
+    """
+    s = get_settings()
+    rows = []
+    for ev in upcoming:
+        page_url = _event_url(ev, s.site_url)
+        organizers = []
+        for src in ev.get("sources") or []:
+            acct = src.get("account", "")
+            organizers.append(
+                {
+                    "handle": "" if is_submission(acct) else acct,
+                    "label": src.get("label") or credit_for(acct)["label"],
+                    "profile": src.get("profile") or credit_for(acct)["profile"],
+                    "post": src.get("permalink", ""),
+                    "page": ""
+                    if is_submission(acct)
+                    else f"{s.site_url.rstrip('/')}/org/{acct}.html",
+                }
+            )
+        rows.append(
+            {
+                "id": ev["id"],
+                "title": ev["title"],
+                "starts_at": ev["starts_at"],
+                "ends_at": ev.get("ends_at"),
+                "all_day": bool(ev.get("all_day")),
+                "timezone": "America/Chicago",
+                "venue": ev.get("venue", ""),
+                "address": ev.get("address", ""),
+                "description": ev.get("description", ""),
+                "cost": ev.get("cost", ""),
+                "registration_url": ev.get("registration_url", ""),
+                "category": ev.get("category") or "",
+                "category_label": ev.get("category_label") or "",
+                "url": page_url,
+                "ics": f"{s.site_url.rstrip('/')}/events/{ev['id']}.ics",
+                "organizers": organizers,
+            }
+        )
+    payload = {
+        "site": s.site_url.rstrip("/"),
+        "name": s.site_name,
+        "generated_at": _dt.datetime.now(_dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "horizon_days": horizon,
+        "timezone": "America/Chicago",
+        "disclaimer": (
+            "Gathered from public Instagram posts by Nashville community organizations. "
+            "Not the organizer; confirm details with the organization before you go."
+        ),
+        "count": len(rows),
+        "events": rows,
+    }
+    (out / "events.json").write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
 
 
 def _build_preview(
@@ -401,12 +676,14 @@ def build(
     env.globals["base_path"] = s.base_path
     env.globals["weekday_names"] = WEEKDAY_NAMES
     ctx = {"config": s, "built_at": built_at}
+    chips = _category_chips(prepared)
 
     (out / "index.html").write_text(
         env.get_template("index.html").render(
             events=prepared,
             grouped=_group_by_day(prepared),
             calendars=_home_calendars(prepared, today=today),
+            categories=chips,
             horizon=s.event_horizon_days,
             source_count=len(active_sources()),
             page="home",
@@ -414,8 +691,16 @@ def build(
         ),
         encoding="utf-8",
     )
+    org_counts = _build_org_pages(env, out, history, events, ctx)
     (out / "sources.html").write_text(
-        env.get_template("sources.html").render(sources=active_sources(), page="sources", **ctx),
+        env.get_template("sources.html").render(
+            sources=[
+                {"username": src.username, "upcoming": org_counts.get(src.username, 0)}
+                for src in active_sources()
+            ],
+            page="sources",
+            **ctx,
+        ),
         encoding="utf-8",
     )
     (out / "about.html").write_text(
@@ -423,7 +708,9 @@ def build(
     )
     _build_calendar(env, out, history, ctx)
     _build_event_pages(env, out, history, ctx)
+    _build_category_pages(env, out, prepared, history, chips, ctx)
     _build_preview(env, out, posts or [], ctx, ig_handle=ig_handle)
+    _write_events_json(out, events, horizon=s.event_horizon_days)
 
     # Feed carries history too: a subscriber's calendar should not look like
     # nothing ever happened.

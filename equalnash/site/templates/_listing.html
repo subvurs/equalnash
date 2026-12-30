@@ -1,0 +1,36 @@
+{#- The day-banded listing. Shared by the front page, the category pages and
+    the organization pages so every view of an event reads the same. Expects
+    `grouped` from the builder's _group_by_day. -#}
+<div class="listing">
+{% for day in grouped %}
+  <h2 class="day-band{% if day.relative %} is-now{% endif %}" id="{{ day.anchor }}">
+    <span class="sr-only">{{ day.label }}</span>
+    <span class="d-num" aria-hidden="true">{{ day.num }}</span>
+    <span class="d-rest" aria-hidden="true">
+      <span class="d-dow">{{ day.dow }}</span>
+      <span class="d-mon">{{ day.month }}</span>
+    </span>
+    <span class="d-count" aria-hidden="true">{{ day.events|length }} event{{ '' if day.events|length == 1 else 's' }}</span>
+    {% if day.relative %}<span class="d-rel" aria-hidden="true">{{ day.relative }}</span>{% endif %}
+  </h2>
+  {% for e in day.events %}
+  <article class="event" id="{{ e.id }}">
+    <p class="event-time">{{ e.time_label }}</p>
+    <div class="event-body">
+      <h3><a href="{{ base_path }}/events/{{ e.id }}.html">{{ e.title }}</a>{% if e.org_count > 1 %} <span class="orgs">{{ e.org_count }} orgs</span>{% endif %}</h3>
+      {% if e.venue or e.address %}
+      <p class="event-where">{{ e.venue }}{% if e.venue and e.address %}, {% endif %}{{ e.address }}</p>
+      {% endif %}
+      {% if e.description %}<p class="event-desc">{{ e.description }}</p>{% endif %}
+      <p class="event-meta">
+        {% if e.category_label %}<a class="cat" href="{{ base_path }}/category/{{ e.category }}.html">{{ e.category_label }}</a><span class="sep">/</span>{% endif %}
+        {% if e.cost %}<span class="cost">{{ e.cost }}</span><span class="sep">/</span>{% endif %}
+        {% if e.registration_url %}<a href="{{ e.registration_url }}" rel="noopener">Registration</a><span class="sep">/</span>{% endif %}
+        {% for s in e.sources %}<a href="{{ s.permalink }}" rel="noopener">{{ s.label }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+        <span class="sep">/</span><a href="{{ base_path }}/events/{{ e.id }}.html">Details</a>
+      </p>
+    </div>
+  </article>
+  {% endfor %}
+{% endfor %}
+</div>

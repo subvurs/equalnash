@@ -18,6 +18,8 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from . import llm
+from .categories import normalize as normalize_category
+from .categories import prompt_list as category_list
 
 SYSTEM = """You extract community event listings from Instagram captions posted by \
 Nashville, Tennessee community organizations.
@@ -41,6 +43,8 @@ Each event object uses exactly these keys:
   "description":      one or two plain sentences, max 300 chars
   "cost":             e.g. "free", "$10", or ""
   "registration_url": a URL if one appears in the caption, or ""
+  "category":         exactly one of CATEGORY_LIST, whichever fits best; \
+"community" when none clearly does
   "confidence":       0.0-1.0, how sure you are this is a real scheduled event
 
 Rules:
@@ -50,7 +54,7 @@ when that is a few days BEFORE the post. Organizations post about an event the \
 morning after as often as the week before. Never push a bare "November 18" a \
 whole year forward to keep it in the future.
 - Never guess a date. If no specific date is derivable, do not emit the event.
-"""
+""".replace("CATEGORY_LIST", category_list())
 
 
 # --- cheap pre-filter -------------------------------------------------------
@@ -102,6 +106,7 @@ class Candidate:
     post_id: str
     account: str
     permalink: str
+    category: str = "community"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -239,6 +244,7 @@ def extract_from_post(
                 post_id=post_id,
                 account=account,
                 permalink=permalink,
+                category=normalize_category(r.get("category")),
             )
         )
     return out

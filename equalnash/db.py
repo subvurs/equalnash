@@ -95,6 +95,7 @@ def init_db() -> None:
             registration_url TEXT DEFAULT '',
             confidence  REAL DEFAULT 0.0,
             status      TEXT NOT NULL DEFAULT 'draft',
+            category    TEXT NOT NULL DEFAULT '',
             created_at  TEXT NOT NULL,
             updated_at  TEXT NOT NULL
         );
@@ -150,6 +151,14 @@ def init_db() -> None:
     # Migration for databases created before media_url existed.
     try:
         conn.execute("ALTER TABLE ig_posts ADD COLUMN media_url TEXT DEFAULT ''")
+        conn.commit()
+    except sqlite3.OperationalError:
+        pass  # column already present
+
+    # Migration for events stored before categories existed (2026-12-30).
+    # Empty means "not yet categorized"; `equalnash categorize` fills it.
+    try:
+        conn.execute("ALTER TABLE events ADD COLUMN category TEXT NOT NULL DEFAULT ''")
         conn.commit()
     except sqlite3.OperationalError:
         pass  # column already present
@@ -296,9 +305,12 @@ def upsert_event(event: dict[str, Any], post_ids: list[tuple[str, str]]) -> str:
     now = _now()
     exists = conn.execute("SELECT id FROM events WHERE id=?", (event["id"],)).fetchone()
     if exists:
+        # A category set by hand (`equalnash category`) outranks the model's
+        # next guess, so an update only fills an empty one.
         conn.execute(
             "UPDATE events SET title=?, starts_at=?, ends_at=?, all_day=?, venue=?, address=?,"
-            " description=?, cost=?, registration_url=?, confidence=?, updated_at=? WHERE id=?",
+            " description=?, cost=?, registration_url=?, confidence=?, updated_at=?,"
+            " category=CASE WHEN category='' THEN ? ELSE category END WHERE id=?",
             (
                 event["title"],
                 event["starts_at"],
@@ -311,14 +323,15 @@ def upsert_event(event: dict[str, Any], post_ids: list[tuple[str, str]]) -> str:
                 event.get("registration_url", ""),
                 float(event.get("confidence", 0.0)),
                 now,
+                event.get("category", ""),
                 event["id"],
             ),
         )
     else:
         conn.execute(
             "INSERT INTO events (id,title,starts_at,ends_at,all_day,venue,address,description,"
-            " cost,registration_url,confidence,status,created_at,updated_at)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " cost,registration_url,confidence,status,category,created_at,updated_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 event["id"],
                 event["title"],
@@ -332,6 +345,7 @@ def upsert_event(event: dict[str, Any], post_ids: list[tuple[str, str]]) -> str:
                 event.get("registration_url", ""),
                 float(event.get("confidence", 0.0)),
                 event.get("status", "draft"),
+                event.get("category", ""),
                 now,
                 now,
             ),
@@ -405,6 +419,25 @@ def list_events(
         out.append(ev)
     conn.close()
     return out
+
+
+def set_event_category(event_id: str, category: str) -> None:
+    conn = get_connection()
+    conn.execute(
+        "UPDATE events SET category=?, updated_at=? WHERE id=?", (category, _now(), event_id)
+    )
+    conn.commit()
+    conn.close()
+
+
+def events_missing_category(*, since: str | None = None) -> list[dict[str, Any]]:
+    """Events stored before categories existed, or whose extraction left it
+    blank. Upcoming only by default: the filter pages show what is ahead."""
+    return [
+        e
+        for e in list_events(since=since, publishable_only=False)
+        if not e.get("category") and e.get("status") != "rejected"
+    ]
 
 
 def set_event_status(event_id: str, status: str) -> None:
@@ -548,7 +581,15 @@ def merge_events(keep_id: str, drop_id: str) -> None:
         conn.close()
         return
     updates = {}
-    for field in ("venue", "address", "description", "cost", "registration_url", "ends_at"):
+    for field in (
+        "venue",
+        "address",
+        "description",
+        "cost",
+        "registration_url",
+        "ends_at",
+        "category",
+    ):
         if not keep[field] and drop[field]:
             updates[field] = drop[field]
     # A longer description is usually the more complete announcement.
