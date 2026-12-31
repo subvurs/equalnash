@@ -64,10 +64,12 @@ def test_multi_org_event_is_one_listing_with_every_org_credited(tmp_path: Path):
 
     index = (out / "index.html").read_text()
     # One listing, not three. Since the 2026-12-20 redesign the title also
-    # appears once as a mark in the calendar grid that links down to it, so
-    # count the listing headings rather than the raw string.
+    # appears as a mark in the month grid that links down to it, and since
+    # 2026-12-31 as a mark in the seven-day strip above the grids (this event
+    # is four days out), so count the listing headings rather than the raw
+    # string.
     assert index.count("<h3><a href") == 1
-    assert index.count("Coalition Breakfast") == 2  # the listing, plus its grid mark
+    assert index.count("Coalition Breakfast") == 3  # listing + grid mark + strip mark
     assert "3 orgs" in index  # badge shows the org count
     for o in orgs:
         assert f"@{o}" in index  # each credited once

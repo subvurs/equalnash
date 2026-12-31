@@ -5,13 +5,7 @@
   <h1>What is coming up in Nashville</h1>
 </section>
 
-<h2 class="section-head"><span>The next seven days</span><span class="n">{{ soon_count }} event{{ '' if soon_count == 1 else 's' }}</span></h2>
-{% if soon_grouped %}
-{% with grouped = soon_grouped %}{% include "_listing.html" %}{% endwith %}
-{% else %}
-<p class="empty">Nothing is listed for the coming week. The calendar is rebuilt
-   every morning; what is further out is below.</p>
-{% endif %}
+{% include "_week_strip.html" %}
 
 {% if calendars %}
 <div class="calendars">
@@ -27,10 +21,9 @@
 
 {% include "_chips.html" %}
 
-{% if later_grouped %}
-<h2 class="section-head"><span>Further out</span></h2>
-{% with grouped = later_grouped %}{% include "_listing.html" %}{% endwith %}
-{% elif not soon_grouped %}
+{% if grouped %}
+{% include "_listing.html" %}
+{% else %}
 <p class="empty">Nothing is listed right now. The calendar is rebuilt every
    morning, so check back, or read <a href="{{ base_path }}/calendar/">earlier months</a>.</p>
 {% endif %}

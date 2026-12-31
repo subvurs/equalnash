@@ -1,0 +1,22 @@
+{#- The next seven days as one calendar row. Same cells and marks as the month
+    grids; the marks point at the day headings in the listing below. -#}
+<section class="week" aria-labelledby="week-head">
+  <h2 id="week-head">The next seven days<span class="n">{{ week.count }} listed</span></h2>
+  <table class="cal cal-week">
+    <thead>
+      <tr>{% for d in week.days %}<th scope="col"><abbr title="{{ d.dow_full }}">{{ d.dow }}</abbr></th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      <tr>
+        {% for d in week.days %}
+        <td class="{% if d.is_today %}is-today{% endif %}{% if d.events %} has-events{% endif %}">
+          <span class="daynum">{{ d.day }}{% if d.is_today %}<span class="sr-only"> (today)</span>{% endif %}</span>{% if d.show_month %}<span class="mo">{{ d.month }}</span>{% endif %}
+          {% for e in d.events %}
+          <a class="pip" href="#{{ d.anchor }}">{% if e.clock %}<span class="pip-time">{{ e.clock }}</span> {% endif %}{{ e.title }}</a>
+          {% endfor %}
+        </td>
+        {% endfor %}
+      </tr>
+    </tbody>
+  </table>
+</section>

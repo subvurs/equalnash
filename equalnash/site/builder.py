@@ -46,9 +46,9 @@ WEEKDAY_NAMES = [
 #: implied the calendar was nearly empty.
 HOME_MONTHS = 2
 
-#: The listing above the grids on the homepage covers this many days ahead.
-#: A week, which is also the near window the posts always carry.
-SOON_DAYS = 7
+#: The strip above the month grids on the homepage: today and the days after
+#: it, one row. A week, which is also the near window the posts always carry.
+WEEK_DAYS = 7
 
 TEMPLATES = Path(__file__).parent / "templates"
 
@@ -190,6 +190,45 @@ def _month_grid(
             )
         weeks.append(row)
     return {"slug": slug, "label": _month_label(slug), "weeks": weeks, "count": count}
+
+
+def _week_strip(
+    events: list[dict[str, Any]], *, today: _dt.date, days: int = WEEK_DAYS
+) -> dict[str, Any]:
+    """The next seven days as one calendar row, today first.
+
+    Same cells as the month grids, same marks pointing at the same day
+    headings, so a reader who has learned the grid can read this at once. It
+    exists because the month grids show the week ahead as seven cells among
+    sixty, and the week ahead is what most readers came for.
+    """
+    by_day: dict[str, list[dict[str, Any]]] = {}
+    for e in events:
+        by_day.setdefault(e["starts_at"][:10], []).append(e)
+    out = []
+    count = 0
+    for i in range(days):
+        d = today + _dt.timedelta(days=i)
+        iso = d.isoformat()
+        marks = [
+            {"id": e["id"], "title": e["title"], "clock": _clock(e)} for e in by_day.get(iso, [])
+        ]
+        count += len(marks)
+        out.append(
+            {
+                "iso": iso,
+                "day": d.day,
+                "dow": WEEKDAY_NAMES[(d.weekday() + 1) % 7]["short"],
+                "dow_full": WEEKDAY_NAMES[(d.weekday() + 1) % 7]["full"],
+                "month": d.strftime("%b"),
+                # Name the month on the first cell and whenever it turns over.
+                "show_month": i == 0 or d.day == 1,
+                "is_today": i == 0,
+                "anchor": _day_anchor(iso),
+                "events": marks,
+            }
+        )
+    return {"days": out, "count": count}
 
 
 def _home_calendars(
@@ -682,19 +721,11 @@ def build(
     ctx = {"config": s, "built_at": built_at}
     chips = _category_chips(prepared)
 
-    # The week ahead sits above the grids and everything further out below
-    # them, so the page opens on what is imminent. Each day heading appears
-    # once, so every calendar mark still has exactly one place to go.
-    soon_cut = (today + _dt.timedelta(days=SOON_DAYS)).isoformat()
-    soon = [e for e in prepared if e["starts_at"][:10] <= soon_cut]
-    later = [e for e in prepared if e["starts_at"][:10] > soon_cut]
-
     (out / "index.html").write_text(
         env.get_template("index.html").render(
             events=prepared,
-            soon_grouped=_group_by_day(soon),
-            soon_count=len(soon),
-            later_grouped=_group_by_day(later),
+            week=_week_strip(prepared, today=today),
+            grouped=_group_by_day(prepared),
             calendars=_home_calendars(prepared, today=today),
             categories=chips,
             horizon=s.event_horizon_days,

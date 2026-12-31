@@ -977,3 +977,56 @@ dl.facts dd.save .sep { padding: 0 0.45rem; color: var(--rule); }
   .subscribe, .subscribe .label, .subscribe a { color: var(--ink); }
   .subscribe a:hover { color: var(--red); }
 }
+
+/* ---------- The week strip ---------- */
+
+/* One row of the same calendar, today first. Taller cells than the month
+   grids and room for whole titles, because this row is the one most readers
+   came for. */
+.week { margin-top: 1.5rem; min-width: 0; }
+.week h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--poster);
+  font-weight: 400;
+  font-size: 1.75rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin: 0 0 0.4rem;
+  padding-bottom: 0.22rem;
+  border-bottom: 5px solid var(--ink);
+}
+.week h2 .n {
+  margin-left: auto;
+  font-family: var(--grot);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--red);
+}
+table.cal-week { margin-bottom: 0.6rem; }
+table.cal-week td { height: 7.2rem; padding-right: 0.45rem; }
+table.cal-week td:last-child { padding-right: 0; }
+table.cal-week .daynum { font-size: 1.7rem; }
+table.cal-week .mo {
+  font-family: var(--grot);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-left: 0.3rem;
+}
+table.cal-week a.pip {
+  font-size: 0.74rem;
+  line-height: 1.28;
+  -webkit-line-clamp: 4;
+  margin-bottom: 0.3rem;
+}
+.calendars { margin-top: 1.2rem; }
+@media (max-width: 34rem) {
+  table.cal-week td { height: 3.4rem; }
+  table.cal-week .daynum { font-size: 1.3rem; }
+  table.cal-week .mo { display: none; }
+}

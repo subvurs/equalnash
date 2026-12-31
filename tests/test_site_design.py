@@ -132,22 +132,35 @@ def test_a_digit_range_keeps_a_tight_hyphen():
 # ------------------------------------------------------------ front page
 
 
-def test_the_front_page_opens_on_the_week_ahead_then_the_grids_then_the_rest(site):
-    """Order asked for on 2026-12-31: the next seven days first, so the page
-    opens on what is imminent; the two month grids under them; everything
-    further out below the grids. (Until then the grids came first.) Each day
-    heading appears exactly once, so every grid mark still has one target.
+def test_the_front_page_opens_on_a_week_strip_then_the_grids_then_the_listing(site):
+    """Order asked for on 2026-12-31: the next seven days as one calendar row,
+    today first; the two month grids under it; the subscribe band; then the
+    full listing, unchanged. (A first cut put the week ahead at the top as a
+    list; the ask was the calendar form.) The strip's marks point at the same
+    day headings the grids point at, and each heading renders once.
     """
     index = (site / "index.html").read_text(encoding="utf-8")
     body = index.split('id="main"', 1)[1]
-    soon = body.index("The next seven days")
-    grid = body.index('<table class="cal"')
-    later = body.index("Further out")
-    assert soon < grid < later
-    # e1 (2 days out) is above the grids; e2 (9 days) and e3 (34 days) below.
-    assert body.index('id="e1"') < grid < body.index('id="e2"') < body.index('id="e3"')
+    strip = body.index('<table class="cal cal-week">')
+    grid = body.index('<table class="cal">')
+    band = body.index('class="subscribe"')
+    listing = body.index('class="listing"')
+    assert strip < grid < band < listing
+    week = body[strip:grid]
+    assert week.count("<td") == 7
+    assert "(today)" in week
+    # e1 is two days out: in the strip. e2 (9 days) and e3 (34 days) are not.
+    assert "Walk with Shawn" in week
+    assert "Coalition Breakfast" not in week and "Next Month Forum" not in week
+    # Every strip mark lands on a heading in the listing below.
+    targets = set(re.findall(r'id="(day-[0-9-]+)"', body))
+    for mark in re.findall(r'class="pip" href="#(day-[0-9-]+)"', week):
+        assert mark in targets, mark
     ids = re.findall(r'id="(day-[0-9-]+)"', body)
     assert len(ids) == len(set(ids)), "a day heading rendered twice"
+    # The listing still carries everything, in one run.
+    for eid in ("e1", "e2", "e3"):
+        assert body.count(f'<article class="event" id="{eid}"') == 1
 
 
 def test_the_subscribe_band_is_on_the_front_page_and_not_a_footnote(site):
