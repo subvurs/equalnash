@@ -204,22 +204,24 @@ def render_cover(*, headline: str, subtitle: str, count: int, bottom: str = "") 
     w = _tracked_width(draw, head, f_head, 7)
     _tracked(draw, (max(MARGIN, (SLIDE_W - w) // 2), band_top + 21), head, f_head, STOCK, 7)
 
-    # The count, which is the one thing that changes between posts.
-    y = band_top + 150
-    f_count = _font_to_width(draw, str(count), 360, biggest=250)
-    count_w, count_h = _tight(draw, MARGIN, y, str(count), f_count, STOCK)
-    word = "EVENT" if count == 1 else "EVENTS"
-    f_word = _font(96)
-    _, word_h = _ink_size(draw, word, f_word)
-    _tight(draw, MARGIN + count_w + 30, y + count_h - word_h, word, f_word, STOCK)
-    y += count_h + 34
-
-    if subtitle:
-        f_sub = _font(44, _GROT_FACES)
-        _, sub_h = _ink_size(draw, subtitle.upper(), f_sub)
-        bbox = draw.textbbox((0, 0), subtitle.upper(), font=f_sub)
-        _tracked(draw, (MARGIN, y - bbox[1]), subtitle.upper(), f_sub, RED, 5)
-        y += sub_h + 34
+    # What this post holds and when, as two lines of the same size in the same
+    # ink. The count used to be a 250px numeral with the date range under it
+    # in 44px red tracking, which on a dark ground was the hardest thing on
+    # the slide to read, and the dates are the one fact a reader needs since
+    # every cover otherwise looks alike. Cut to the measure together, so the
+    # longer line sets the size for both.
+    y = band_top + 140
+    first = f"{count} EVENT" if count == 1 else f"{count} EVENTS"
+    second = (subtitle or "").strip().upper()
+    if second and " TO " in second and not second.startswith(("FROM", "THIS")):
+        second = "FROM " + second
+    lines = [first, second] if second else [first]
+    fonts = [_font_to_width(draw, line, measure, biggest=118) for line in lines]
+    f_line = min(fonts, key=lambda f: f.size)
+    for line in lines:
+        _, h = _tight(draw, MARGIN, y, line, f_line, STOCK)
+        y += h + 22
+    y += 12
 
     draw.rectangle([(MARGIN, y), (SLIDE_W - MARGIN, y + 7)], fill=RED)
 

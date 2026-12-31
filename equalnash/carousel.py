@@ -25,11 +25,11 @@ from .images import ImageError, slide_from_source
 from .sources import allows_image_reuse
 
 
-def _source_image_url(event: dict[str, Any]) -> tuple[str, str]:
-    """``(url, account)`` of the first reusable image behind an event."""
+def _source_image(event: dict[str, Any]) -> tuple[str, str, str]:
+    """``(url, account, post_id)`` of the first reusable image behind an event."""
     s = get_settings()
     if not s.reuse_source_images:
-        return "", ""
+        return "", "", ""
     for post in event.get("posts", []):
         url = (post or {}).get("media_url") or ""
         account = (post or {}).get("account") or ""
@@ -40,8 +40,39 @@ def _source_image_url(event: dict[str, Any]) -> tuple[str, str]:
                 continue
         elif not allows_image_reuse(account):
             continue
-        return url, account
-    return "", ""
+        return url, account, str((post or {}).get("post_id") or "")
+    return "", "", ""
+
+
+def _source_image_url(event: dict[str, Any]) -> tuple[str, str]:
+    """``(url, account)`` of the first reusable image behind an event."""
+    url, account, _ = _source_image(event)
+    return url, account
+
+
+def _media_cache_dir() -> Path:
+    return Path(get_settings().data_dir).expanduser() / "media"
+
+
+def _slide_for_post(url: str, post_id: str) -> bytes:
+    """The rendered flyer slide for a post, fetched once and kept.
+
+    Instagram serves flyers from signed CDN URLs that expire, and a busy
+    account pushes an old post out of the 25-per-account refresh window, so an
+    event announced early loses its picture by the time it is near: on
+    2026-12-30 two January events fell back to text slides because their
+    Dec 1 and Dec 11 flyers now returned 403. The daily build renders every
+    upcoming event, so the first build after extraction sees a fresh URL; the
+    slide it makes is kept on disk under the post id and used from then on.
+    """
+    path = _media_cache_dir() / f"{post_id}.jpg" if post_id else None
+    if path is not None and path.exists():
+        return path.read_bytes()
+    data = slide_from_source(url)
+    if path is not None and data:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return data
 
 
 def build_slides(
@@ -103,12 +134,12 @@ def build_slides(
 
     for i, ev in enumerate(shown, start=1):
         name = f"{stem}-{i:02d}.jpg"
-        url, account = _source_image_url(ev)
+        url, account, post_id = _source_image(ev)
         kind = "source"
         data = b""
         if url:
             try:
-                data = slide_from_source(url)
+                data = _slide_for_post(url, post_id)
             except ImageError as exc:
                 # A CDN link that has expired or a format Pillow refuses is
                 # not worth failing the post over; fall through to type.

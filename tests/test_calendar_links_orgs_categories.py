@@ -395,3 +395,115 @@ def test_merging_events_keeps_a_category_and_fills_a_missing_one(store):
     _add("drop", 3, "labor")
     db.merge_events("keep", "drop")
     assert db.list_events()[0]["category"] == "labor"
+
+
+# ------------------------------------------------------------ flyers that outlive their URLs
+
+
+def test_a_reel_contributes_its_still_not_its_video():
+    from equalnash.meta_client import _still_image
+
+    reel = {
+        "media_type": "VIDEO",
+        "media_url": "https://cdn/v.mp4",
+        "thumbnail_url": "https://cdn/t.jpg",
+    }
+    assert _still_image(reel) == "https://cdn/t.jpg"
+    image = {"media_type": "IMAGE", "media_url": "https://cdn/i.jpg"}
+    assert _still_image(image) == "https://cdn/i.jpg"
+    album = {"media_type": "CAROUSEL_ALBUM", "media_url": "https://cdn/a.jpg", "thumbnail_url": ""}
+    assert _still_image(album) == "https://cdn/a.jpg"
+    assert _still_image({"media_type": "VIDEO", "media_url": "https://cdn/v.mp4"}) == ""
+
+
+def test_a_flyer_is_fetched_once_and_survives_its_url_expiring(tmp_path, monkeypatch):
+    """The Dec 30 failure: a flyer fetched fine in early December returned 403
+    by the time its event was near. The first build keeps the slide on disk
+    under the post id; later builds use it even when the CDN says no."""
+    import io
+
+    from PIL import Image
+
+    import equalnash.carousel as car
+    from equalnash.images import ImageError
+
+    monkeypatch.setenv("EN_DATA_DIR", str(tmp_path / "data"))
+    get_settings.cache_clear()
+    im = Image.new("RGB", (1080, 1350), (120, 30, 30))
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG")
+    flyer = buf.getvalue()
+    calls: list[str] = []
+
+    def fetch_ok(url):
+        calls.append(url)
+        return flyer
+
+    def fetch_expired(url):
+        calls.append(url)
+        raise ImageError("could not fetch image: HTTP Error 403: Forbidden")
+
+    d = _dt.date.today() + _dt.timedelta(days=5)
+    ev = {
+        "id": "ev1",
+        "title": "Flyer Event",
+        "starts_at": f"{d}T18:00",
+        "ends_at": None,
+        "all_day": 0,
+        "venue": "V",
+        "address": "",
+        "cost": "",
+        "description": "",
+        "registration_url": "",
+        "confidence": 0.9,
+        "accounts": ["nashvillemlkday"],
+        "posts": [
+            {
+                "account": "nashvillemlkday",
+                "post_id": "1789",
+                "permalink": "https://x",
+                "media_url": "https://cdn/signed.jpg",
+            }
+        ],
+    }
+    monkeypatch.setattr(car, "slide_from_source", fetch_ok)
+    first = car.build_slides([ev], out_dir=tmp_path / "a", day=d.isoformat())
+    assert [s["kind"] for s in first] == ["cover", "source"]
+    assert (tmp_path / "data" / "media" / "1789.jpg").read_bytes() == flyer
+    assert calls == ["https://cdn/signed.jpg"]
+
+    monkeypatch.setattr(car, "slide_from_source", fetch_expired)
+    second = car.build_slides([ev], out_dir=tmp_path / "b", day=d.isoformat())
+    assert [s["kind"] for s in second] == ["cover", "source"], "the kept slide should be used"
+    assert calls == ["https://cdn/signed.jpg"], "no second fetch once the slide is kept"
+    assert second[1]["sha"] == first[1]["sha"]
+
+    # A post with no id (older fixtures, hand-built events) is simply not cached.
+    ev2 = {**ev, "id": "ev2", "posts": [{**ev["posts"][0], "post_id": ""}]}
+    third = car.build_slides([ev2], out_dir=tmp_path / "c", day=d.isoformat())
+    assert [s["kind"] for s in third] == ["cover", "typographic"]
+    get_settings.cache_clear()
+
+
+def test_the_cover_sets_count_and_dates_at_one_size_in_one_ink():
+    """Asked for on 2026-12-31: the red date range was the hardest thing on the
+    cover to read, and it is the one fact that differs between covers."""
+    import io
+
+    from PIL import Image
+
+    from equalnash.cards import RED, STOCK, render_cover
+
+    data = render_cover(headline="Coming up in Nashville", subtitle="Jan 15 to Feb 7", count=7)
+    im = Image.open(io.BytesIO(data)).convert("RGB")
+    assert im.size == (1080, 1350)
+    # In the band between the red strip and the footer, the type is cream and
+    # nothing is set in red except the rule. Count the red pixels there: a
+    # 44px red line of text was thousands; a 7px rule across the measure is
+    # about 6,500 and the type adds none.
+    px = im.load()
+    red_rows = {y for y in range(700, 1150) for x in range(80, 1000) if px[x, y] == RED}
+    assert len(red_rows) <= 8, f"red type still present on {len(red_rows)} rows"
+    assert any(px[x, y] == STOCK for y in range(700, 1000) for x in range(80, 1000))
+    # And a post entirely within the week says so without inventing a range.
+    assert render_cover(headline="H", subtitle="This week", count=3) != data

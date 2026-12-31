@@ -11,10 +11,9 @@
 <p class="cal-note">
   <a href="{{ profile }}" rel="noopener">@{{ handle }} on Instagram</a>
   <span class="sep">/</span>
-  <a href="{{ base_path }}/org/{{ handle }}.ics">Subscribe to their events</a>
-  <span class="sep">/</span>
   <a href="{{ base_path }}/sources.html">All organizations</a>
 </p>
+{% with feed = base_path ~ "/org/" ~ handle ~ ".ics", what = "@" ~ handle ~ "'s events" %}{% include "_subscribe.html" %}{% endwith %}
 
 {% if grouped %}
 {% include "_listing.html" %}

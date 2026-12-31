@@ -132,12 +132,29 @@ def test_a_digit_range_keeps_a_tight_hyphen():
 # ------------------------------------------------------------ front page
 
 
-def test_the_calendar_is_the_first_thing_on_the_front_page(site):
-    """Ahead of the listing, which is the whole point of the redesign."""
+def test_the_front_page_opens_on_the_week_ahead_then_the_grids_then_the_rest(site):
+    """Order asked for on 2026-12-31: the next seven days first, so the page
+    opens on what is imminent; the two month grids under them; everything
+    further out below the grids. (Until then the grids came first.) Each day
+    heading appears exactly once, so every grid mark still has one target.
+    """
     index = (site / "index.html").read_text(encoding="utf-8")
     body = index.split('id="main"', 1)[1]
-    assert '<table class="cal"' in body
-    assert body.index('<table class="cal"') < body.index('class="listing"')
+    soon = body.index("The next seven days")
+    grid = body.index('<table class="cal"')
+    later = body.index("Further out")
+    assert soon < grid < later
+    # e1 (2 days out) is above the grids; e2 (9 days) and e3 (34 days) below.
+    assert body.index('id="e1"') < grid < body.index('id="e2"') < body.index('id="e3"')
+    ids = re.findall(r'id="(day-[0-9-]+)"', body)
+    assert len(ids) == len(set(ids)), "a day heading rendered twice"
+
+
+def test_the_subscribe_band_is_on_the_front_page_and_not_a_footnote(site):
+    index = (site / "index.html").read_text(encoding="utf-8")
+    assert 'class="subscribe"' in index
+    assert "Put it in your calendar" in index
+    assert "/events.ics" in index.split('class="subscribe"', 1)[1][:600]
 
 
 def test_the_front_page_shows_this_month_and_the_next(site):

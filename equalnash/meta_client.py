@@ -54,6 +54,21 @@ class IGPost:
     media_url: str = ""
 
 
+def _still_image(m: dict) -> str:
+    """The URL of a picture for this post, never a video file.
+
+    For a Reel or video, ``media_url`` is the mp4 and ``thumbnail_url`` is the
+    poster frame; the carousel can only use the latter. Found on 2026-12-30
+    when a Reel's event fell back to a text slide because the "image" was a
+    video. Images and albums keep ``media_url`` (an album's is its first
+    picture), with the thumbnail as the fallback either way.
+    """
+    kind = (m.get("media_type") or "").upper()
+    if kind == "VIDEO":
+        return m.get("thumbnail_url") or ""
+    return m.get("media_url") or m.get("thumbnail_url") or ""
+
+
 @dataclass
 class AccountRead:
     username: str
@@ -157,7 +172,7 @@ class MetaClient:
                 media_type=m.get("media_type") or "",
                 like_count=int(m.get("like_count") or 0),
                 comments_count=int(m.get("comments_count") or 0),
-                media_url=(m.get("media_url") or m.get("thumbnail_url") or ""),
+                media_url=_still_image(m),
             )
             for m in (bd.get("media") or {}).get("data", [])
         ]

@@ -46,6 +46,10 @@ WEEKDAY_NAMES = [
 #: implied the calendar was nearly empty.
 HOME_MONTHS = 2
 
+#: The listing above the grids on the homepage covers this many days ahead.
+#: A week, which is also the near window the posts always carry.
+SOON_DAYS = 7
+
 TEMPLATES = Path(__file__).parent / "templates"
 
 
@@ -678,10 +682,19 @@ def build(
     ctx = {"config": s, "built_at": built_at}
     chips = _category_chips(prepared)
 
+    # The week ahead sits above the grids and everything further out below
+    # them, so the page opens on what is imminent. Each day heading appears
+    # once, so every calendar mark still has exactly one place to go.
+    soon_cut = (today + _dt.timedelta(days=SOON_DAYS)).isoformat()
+    soon = [e for e in prepared if e["starts_at"][:10] <= soon_cut]
+    later = [e for e in prepared if e["starts_at"][:10] > soon_cut]
+
     (out / "index.html").write_text(
         env.get_template("index.html").render(
             events=prepared,
-            grouped=_group_by_day(prepared),
+            soon_grouped=_group_by_day(soon),
+            soon_count=len(soon),
+            later_grouped=_group_by_day(later),
             calendars=_home_calendars(prepared, today=today),
             categories=chips,
             horizon=s.event_horizon_days,

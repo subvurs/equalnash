@@ -5,21 +5,32 @@
   <h1>What is coming up in Nashville</h1>
 </section>
 
+<h2 class="section-head"><span>The next seven days</span><span class="n">{{ soon_count }} event{{ '' if soon_count == 1 else 's' }}</span></h2>
+{% if soon_grouped %}
+{% with grouped = soon_grouped %}{% include "_listing.html" %}{% endwith %}
+{% else %}
+<p class="empty">Nothing is listed for the coming week. The calendar is rebuilt
+   every morning; what is further out is below.</p>
+{% endif %}
+
 {% if calendars %}
 <div class="calendars">
   {% for grid in calendars %}
     {% with anchors = True, show_label = True %}{% include "_month_grid.html" %}{% endwith %}
   {% endfor %}
 </div>
-<p class="cal-note">Pick a day to jump to it.
-   <a href="{{ base_path }}/events.ics">Subscribe in your calendar app</a>,
-   or read <a href="{{ base_path }}/calendar/">earlier months</a>.</p>
+<p class="cal-note">Pick a day to jump to it, or read
+   <a href="{{ base_path }}/calendar/">earlier months</a>.</p>
 {% endif %}
+
+{% with feed = base_path ~ "/events.ics", what = "every event listed here" %}{% include "_subscribe.html" %}{% endwith %}
+
 {% include "_chips.html" %}
 
-{% if grouped %}
-{% include "_listing.html" %}
-{% else %}
+{% if later_grouped %}
+<h2 class="section-head"><span>Further out</span></h2>
+{% with grouped = later_grouped %}{% include "_listing.html" %}{% endwith %}
+{% elif not soon_grouped %}
 <p class="empty">Nothing is listed right now. The calendar is rebuilt every
    morning, so check back, or read <a href="{{ base_path }}/calendar/">earlier months</a>.</p>
 {% endif %}

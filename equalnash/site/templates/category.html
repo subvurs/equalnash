@@ -7,10 +7,8 @@
   <h1>{{ category.label }}</h1>
 </section>
 {% with current = category.slug %}{% include "_chips.html" %}{% endwith %}
-<p class="cal-note">
-  <a href="{{ base_path }}/category/{{ category.slug }}.ics">Subscribe to {{ category.label|lower }} events</a>
-  in your calendar app, or see <a href="{{ base_path }}/">everything coming up</a>.
-</p>
+{% with feed = base_path ~ "/category/" ~ category.slug ~ ".ics", what = category.label|lower ~ " events" %}{% include "_subscribe.html" %}{% endwith %}
+<p class="cal-note">Or see <a href="{{ base_path }}/">everything coming up</a>.</p>
 {% if grouped %}
 {% include "_listing.html" %}
 {% else %}
