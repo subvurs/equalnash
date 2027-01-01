@@ -381,7 +381,9 @@ def render_story(
     # TODAY in red, the time in cream, one line.
     when = "" if event.get("all_day") else _when(event).split(", ", 1)[-1].upper()
     label = "TODAY" + (f" {when}" if when else "")
-    f_when = _font_to_width(draw, label, measure, biggest=96)
+    # With no title under it (the text slide carries its own) TODAY fills
+    # the band instead of leaving it half empty.
+    f_when = _font_to_width(draw, label, measure, biggest=96 if show_title else 150)
     tw, th = _ink_size(draw, "TODAY", f_when)
     _tight(draw, MARGIN, 96, "TODAY", f_when, RED)
     if when:
