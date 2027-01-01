@@ -507,3 +507,17 @@ def test_the_cover_sets_count_and_dates_at_one_size_in_one_ink():
     assert any(px[x, y] == STOCK for y in range(700, 1000) for x in range(80, 1000))
     # And a post entirely within the week says so without inventing a range.
     assert render_cover(headline="H", subtitle="This week", count=3) != data
+
+
+def test_the_cover_names_its_part_beside_the_count_on_a_multi_carousel_day():
+    """Asked for 2027-01-01: two covers with the same count and span looked
+    like one post; the part now sits on the count line at the same size."""
+    from equalnash.cards import render_cover
+
+    alone = render_cover(headline="H", subtitle="Jan 14 to Jan 16", count=6)
+    one_of_three = render_cover(headline="H", subtitle="Jan 14 to Jan 16", count=6, part=1, parts=3)
+    two_of_three = render_cover(headline="H", subtitle="Jan 14 to Jan 16", count=6, part=2, parts=3)
+    assert alone != one_of_three != two_of_three
+    assert (
+        render_cover(headline="H", subtitle="Jan 14 to Jan 16", count=6, part=1, parts=1) == alone
+    )

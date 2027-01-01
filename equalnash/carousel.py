@@ -106,6 +106,8 @@ def build_slides(
         headline=headline or "Coming up in Nashville",
         subtitle=subtitle or _dt.date.fromisoformat(day).strftime("Week of %B %-d"),
         count=len(events),
+        part=part,
+        parts=parts,
         bottom=(
             f"Post {part} of {parts} today. Full details are in the caption below. "
             "Addresses and registration links are at the link in our bio."

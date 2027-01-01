@@ -170,7 +170,15 @@ def _encode(img) -> bytes:
     return buf.getvalue()
 
 
-def render_cover(*, headline: str, subtitle: str, count: int, bottom: str = "") -> bytes:
+def render_cover(
+    *,
+    headline: str,
+    subtitle: str,
+    count: int,
+    bottom: str = "",
+    part: int = 1,
+    parts: int = 1,
+) -> bytes:
     """Slide one of the carousel, set as the head of a bill.
 
     Carries the instruction a reader needs, because Instagram will not let a
@@ -212,6 +220,12 @@ def render_cover(*, headline: str, subtitle: str, count: int, bottom: str = "") 
     # longer line sets the size for both.
     y = band_top + 140
     first = f"{count} EVENT" if count == 1 else f"{count} EVENTS"
+    # On a day of several carousels the part goes on the same line as the
+    # count, at the same size: two covers with the same count and span read
+    # as one post otherwise, and the "Post 1 of 2" in the body text below
+    # is too small to settle it.
+    if parts > 1:
+        first += f" ({part} OF {parts})"
     second = (subtitle or "").strip().upper()
     if second and " TO " in second and not second.startswith(("FROM", "THIS")):
         second = "FROM " + second

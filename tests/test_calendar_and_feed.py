@@ -66,10 +66,14 @@ def test_front_page_excludes_past_but_calendar_keeps_it(tmp_path: Path):
 
 
 def test_past_events_are_marked_in_the_calendar(tmp_path: Path):
+    """Read the month page the past event is actually in, not this month's:
+    early in a month the fixture's past events fall in the previous one, and
+    this test failed on 2027-01-01 for exactly that reason."""
     hist = _history()
     out = build(_upcoming(hist), tmp_path / "site", all_events=hist)
-    this_month = out / "calendar" / f"{_dt.date.today():%Y-%m}.html"
-    html = this_month.read_text()
+    today = _dt.date.today().isoformat()
+    past_month = min(e["starts_at"][:7] for e in hist if e["starts_at"][:10] < today)
+    html = (out / "calendar" / f"{past_month}.html").read_text()
     assert "past-tag" in html
     assert "is-past" in html
 
