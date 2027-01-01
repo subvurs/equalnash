@@ -35,6 +35,7 @@ MARGIN = 76
 STOCK = (243, 232, 210)
 INK = (21, 17, 13)
 RED = (194, 48, 29)
+MUTED_ON_INK = (196, 184, 160)  # cream pulled back, for a credit line on the ink
 BLUE = (20, 80, 110)
 MUTED = (93, 82, 67)
 
@@ -338,6 +339,105 @@ def render_event_slide(event: dict[str, Any], *, credit: str = "") -> bytes:
             6,
         )
 
+    return _encode(img)
+
+
+STORY_W, STORY_H = 1080, 1920
+
+
+def render_story(
+    event: dict[str, Any],
+    *,
+    slide: bytes,
+    credit: str = "",
+    host: str = "",
+    show_title: bool = True,
+    show_venue: bool = True,
+) -> bytes:
+    """A day-of story: the event's own slide framed by "today", the title, and
+    where to find the details.
+
+    Stories through the API carry no caption, no tag and no link sticker, so
+    this image is the whole message. The middle is the same 1080x1350 slide
+    the carousel uses (the organizer's flyer, or the text slide), which is
+    why it looks like the rest of the account. Above it: TODAY and the time,
+    then the title. Below it: the venue, the credit, and the site on a cream
+    band, the same band the cover ends on. When the middle is the text slide,
+    which already sets the title, venue and address, the frame repeats
+    neither (``show_title`` / ``show_venue``) and carries only the credit.
+    """
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (STORY_W, STORY_H), INK)
+    draw = ImageDraw.Draw(img)
+    measure = STORY_W - MARGIN * 2
+    top_h = 330  # the slide sits at y=330..1680
+
+    f_brand = _font(26, _GROT_FACES)
+    brand = "EQUAL NASHVILLE"
+    w = _tracked_width(draw, brand, f_brand, 10)
+    _tracked(draw, ((STORY_W - w) // 2, 44), brand, f_brand, STOCK, 10)
+
+    # TODAY in red, the time in cream, one line.
+    when = "" if event.get("all_day") else _when(event).split(", ", 1)[-1].upper()
+    label = "TODAY" + (f" {when}" if when else "")
+    f_when = _font_to_width(draw, label, measure, biggest=96)
+    tw, th = _ink_size(draw, "TODAY", f_when)
+    _tight(draw, MARGIN, 96, "TODAY", f_when, RED)
+    if when:
+        gap = int(draw.textlength(" ", font=f_when))
+        _tight(draw, MARGIN + tw + gap, 96, when, f_when, STOCK)
+    y = 96 + th + 22
+
+    if show_title:
+        title = (event.get("title") or "").upper()
+        f_title = _font(62)
+        lines = _wrap(draw, title, f_title, measure)
+        while len(lines) > 2 and f_title.size > 36:
+            f_title = _font(f_title.size - 4)
+            lines = _wrap(draw, title, f_title, measure)
+        for line in lines[:2]:
+            _, h = _tight(draw, MARGIN, y, line, f_title, STOCK)
+            y += h + 10
+
+    # The slide, exactly as the carousel shows it.
+    try:
+        middle = Image.open(io.BytesIO(slide)).convert("RGB")
+    except Exception as exc:  # a corrupt cached slide must not lose the story
+        raise ValueError(f"unreadable slide for story: {exc}") from exc
+    if middle.size != (SLIDE_W, SLIDE_H):
+        middle = middle.resize((SLIDE_W, SLIDE_H))
+    img.paste(middle, (0, top_h))
+    draw.rectangle([(0, top_h - 8), (STORY_W, top_h)], fill=RED)
+
+    y = top_h + SLIDE_H + 26
+    if show_venue and event.get("venue"):
+        f_venue = _font(34, _GROT_FACES)
+        venue = _wrap(draw, str(event["venue"]).upper(), f_venue, measure)[:1][0]
+        _, h = _tight(draw, MARGIN, y, venue, f_venue, STOCK)
+        y += h + 14
+    if credit:
+        f_credit = _font(26 if show_venue else 30, _GROT_FACES)
+        line = credit.upper()
+        while _tracked_width(draw, line, f_credit, 5) > measure and len(line) > 12:
+            line = line[:-4].rstrip() + "..."
+        bbox = draw.textbbox((0, 0), line, font=f_credit)
+        _tracked(draw, (MARGIN, y - bbox[1]), line, f_credit, MUTED_ON_INK, 5)
+
+    band_h = 92
+    draw.rectangle([(0, STORY_H - band_h), (STORY_W, STORY_H)], fill=STOCK)
+    foot = f"DETAILS AT {host.upper()}" if host else "FULL DETAILS AT THE LINK IN OUR BIO"
+    f_foot = _font(30, _GROT_FACES)
+    w = _tracked_width(draw, foot, f_foot, 9)
+    bbox = draw.textbbox((0, 0), foot, font=f_foot)
+    _tracked(
+        draw,
+        ((STORY_W - w) // 2, STORY_H - band_h + (band_h - (bbox[3] - bbox[1])) // 2 - bbox[1]),
+        foot,
+        f_foot,
+        INK,
+        9,
+    )
     return _encode(img)
 
 

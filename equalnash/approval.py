@@ -52,6 +52,67 @@ def subject_for(day: str, ref: str) -> str:
     return f"[Equal Nashville] Approve the post for {d:%A, %b %-d}? (ref {ref})"
 
 
+def subject_for_stories(day: str, ref: str) -> str:
+    d = _dt.date.fromisoformat(day)
+    return f"[Equal Nashville] Approve today's stories for {d:%A, %b %-d}? (ref {ref})"
+
+
+def compose_stories(
+    *,
+    day: str,
+    ref: str,
+    stories: list[dict[str, Any]],
+    site_url: str,
+    mailbox: str,
+) -> tuple[str, str]:
+    """``(subject, body)`` for the day-of stories. One reply sends them all."""
+    subject = subject_for_stories(day, ref)
+    d = _dt.date.fromisoformat(day)
+    quick = f"mailto:{mailbox}?subject={quote('Re: ' + subject)}&body=APPROVE"
+    n = len(stories)
+    lines = [
+        f"{n} {'story' if n == 1 else 'stories'} for {d:%A, %B %-d}, "
+        "one per event happening today.",
+        "",
+        "Reply APPROVE to send them. Reply SKIP to hold them. If you do nothing,",
+        "they will not go out, and they are not carried over to tomorrow.",
+        "",
+        f"Preview:   {site_url.rstrip('/')}/preview.html#stories",
+        f"Quick yes: {quick}",
+        "",
+        "STORIES",
+        "-------",
+    ]
+    for i, st in enumerate(stories, 1):
+        when = st.get("when") or ""
+        who = f"  @{st['account']}" if st.get("account") else ""
+        label = "flyer" if st.get("kind") == "source" else "text "
+        lines.append(f" {i:2} {when:8} {label}{who}  {st.get('title', '')}")
+    lines += ["", f"ref {ref}"]
+    return subject, "\n".join(lines)
+
+
+def request_stories(*, day: str, stories: list[dict[str, Any]]) -> str | None:
+    """Email the day's stories for approval, once. Returns the ref, or None
+    if the mail could not be sent (nothing recorded in that case)."""
+    from .stories import approval_key
+
+    s = get_settings()
+    key = approval_key(day)
+    existing = db.get_approval(key)
+    if existing:
+        return existing["ref"]
+    ref = new_ref()
+    subject, body = compose_stories(
+        day=day, ref=ref, stories=stories, site_url=s.site_url, mailbox=s.smtp_email
+    )
+    message_id = notify.send(subject, body)
+    if not message_id:
+        return None
+    db.record_approval_request(key, ref, message_id)
+    return ref
+
+
 # ----------------------------------------------------------------- request
 
 

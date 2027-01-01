@@ -643,6 +643,7 @@ def _build_preview(
     env,
     out: Path,
     posts: list[dict[str, Any]],
+    stories: list[dict[str, Any]],
     ctx: dict[str, Any],
     *,
     ig_handle: str,
@@ -662,6 +663,7 @@ def _build_preview(
     (out / "preview.html").write_text(
         env.get_template("preview.html").render(
             posts=[{**p, "caption": plain(p.get("caption") or "")} for p in posts],
+            stories=stories,
             ig_handle=ig_handle,
             page="preview",
             **ctx,
@@ -676,6 +678,7 @@ def build(
     *,
     all_events: list[dict[str, Any]] | None = None,
     posts: list[dict[str, Any]] | None = None,
+    stories: list[dict[str, Any]] | None = None,
     ig_handle: str = "equalnash",
 ) -> Path:
     """Render the site. Returns the output directory.
@@ -753,7 +756,7 @@ def build(
     _build_calendar(env, out, history, ctx)
     _build_event_pages(env, out, history, ctx)
     _build_category_pages(env, out, prepared, history, chips, ctx)
-    _build_preview(env, out, posts or [], ctx, ig_handle=ig_handle)
+    _build_preview(env, out, posts or [], stories or [], ctx, ig_handle=ig_handle)
     _write_events_json(out, events, horizon=s.event_horizon_days)
 
     # Feed carries history too: a subscriber's calendar should not look like

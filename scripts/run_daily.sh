@@ -77,9 +77,14 @@ if [ "${EN_PUBLISH_ENABLED:-false}" = "true" ] && [ -n "${EN_SITE_DEPLOY_URL:-}"
     # Pages needs a moment to serve the new slides before Instagram fetches them.
     sleep 45
     soft "publish instagram + facebook" "$PY" publish
+    # Day-of stories, every morning there is something happening today. Its
+    # own switch (EN_STORIES_ENABLED) and its own approval; exits quietly when
+    # there is nothing today.
+    soft "stories" "$PY" stories
 else
     log "EN_PUBLISH_ENABLED is not true — site updated, nothing posted to social"
     soft "dry-run caption preview" "$PY" publish --dry-run --force
+    soft "dry-run stories" "$PY" stories --dry-run
 fi
 
 soft "summary" "$PY" events

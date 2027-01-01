@@ -391,6 +391,25 @@ def publish_instagram_carousel(
     return media_id
 
 
+def publish_instagram_story(
+    event: dict[str, Any], *, file: str, day: str, dry_run: bool = False
+) -> str | None:
+    """Publish one day-of story. Idempotent per event per day."""
+    from .stories import publish_key
+
+    s = get_settings()
+    key = publish_key(day, event["id"])
+    if db.already_published("instagram_story", key):
+        return None
+    url = f"{s.site_url.rstrip('/')}/cards/{file}"
+    if dry_run:
+        print(f"  story {event['starts_at'][11:16] or 'all day':9} {event['title'][:48]}  {url}")
+        return None
+    media_id = _client().publish_story(image_url=url)
+    db.record_publication("instagram_story", key, media_id, {"event": event["id"], "file": file})
+    return media_id
+
+
 def publish_facebook_roundup(
     events: list[dict[str, Any]], *, publish_key: str, dry_run: bool = False
 ) -> str | None:

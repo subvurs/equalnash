@@ -223,6 +223,7 @@ def build(output: str, days: int | None) -> None:
     from .carousel import build_slides, write_manifest
     from .publish import build_instagram_caption
     from .site.builder import build as build_site
+    from .stories import build_stories, events_for_stories
     from .text import plain_event
 
     s = get_settings()
@@ -232,6 +233,7 @@ def build(output: str, days: int | None) -> None:
     # the site does. build_site normalizes its own copy of the listing.
     post_rows = [plain_event(e) for e in pipeline.events_for_post()]
     batches = pipeline.split_posts(post_rows)
+    today_rows = [plain_event(e) for e in events_for_stories()]
     history = pipeline.all_events()
     day = _dt.date.today().isoformat()
 
@@ -265,14 +267,18 @@ def build(output: str, days: int | None) -> None:
                 }
             )
 
-        out = build_site(site_rows, output, all_events=history, posts=posts)
-        if posts:
+        stories = build_stories(today_rows, out_dir=staged, day=day) if today_rows else []
+
+        out = build_site(site_rows, output, all_events=history, posts=posts, stories=stories)
+        if posts or stories:
             cards = out / "cards"
             cards.mkdir(exist_ok=True)
             for post in posts:
                 for sl in post["slides"]:
                     shutil.copy2(staged / sl["file"], cards / sl["file"])
-            write_manifest(cards, day=day, posts=posts)
+            for st in stories:
+                shutil.copy2(staged / st["file"], cards / st["file"])
+            write_manifest(cards, day=day, posts=posts, stories=stories)
 
     past = len(history) - len(site_rows)
     console.print(
@@ -325,6 +331,14 @@ def build(output: str, days: int | None) -> None:
         console.print(
             f"[yellow]no carousel[/] — fewer than {s.post_min_events} events are postable "
             f"right now; the site is still current"
+        )
+    if stories:
+        kinds = {"source": 0, "typographic": 0}
+        for st in stories:
+            kinds[st["kind"]] = kinds.get(st["kind"], 0) + 1
+        console.print(
+            f"[green]stories[/] {len(stories)} for today "
+            f"({kinds['source']} flyers, {kinds['typographic']} text)"
         )
 
 
@@ -412,7 +426,7 @@ def publish_cmd(
 
     posts = _manifest_rows(manifest)
     if not posts:
-        console.print("[yellow]the manifest carries nothing to post[/]")
+        console.print("[yellow]the manifest carries no carousel to post[/]")
         return
 
     if validate and not skip_instagram:
@@ -652,70 +666,199 @@ def categorize(limit: int, include_past: bool) -> None:
     )
 
 
+@cli.command("stories")
+@click.option("--dry-run", is_flag=True, help="Show what would be posted")
+@click.option("--site-dir", default="site_output", show_default=True)
+@click.option("--skip-approval", is_flag=True, help="Post without the email approval, this once")
+def stories_cmd(dry_run: bool, site_dir: str, skip_approval: bool) -> None:
+    """Post one story per event happening today.
+
+    Sends exactly what ``build`` rendered and deployed this morning, read from
+    the manifest. Runs every day; on a day with nothing happening it says so
+    and exits. Its own switch (EN_STORIES_ENABLED) and its own approval
+    (EN_STORIES_REQUIRE_APPROVAL), beside the carousel's.
+    """
+    from . import stories as st_mod
+    from .carousel import read_manifest
+
+    s = get_settings()
+    today = _dt.date.today().isoformat()
+    manifest = read_manifest(Path(site_dir) / "cards")
+    if manifest is None or manifest.get("day") != today:
+        if not st_mod.events_for_stories():
+            console.print("[blue]nothing happening today[/] - no stories")
+            return
+        console.print(
+            "[red]no manifest for today[/] - run 'equalnash build' and 'equalnash deploy'"
+        )
+        raise SystemExit(1)
+    items = _story_rows(manifest)
+    if not items:
+        console.print("[blue]nothing happening today[/] - no stories")
+        return
+
+    if s.stories_require_approval and not skip_approval and not dry_run:
+        from . import approval
+
+        key = st_mod.approval_key(today)
+        ap = db.get_approval(key)
+        if ap is None:
+            ref = approval.request_stories(day=today, stories=items)
+            if ref is None:
+                console.print("[red]could not send the stories approval email; nothing posted[/]")
+                raise SystemExit(1)
+            console.print(
+                f"[blue]stories approval requested[/] - emailed {s.approver_email} (ref {ref}); "
+                f"{len(items)} {'story' if len(items) == 1 else 'stories'}"
+            )
+            return
+        if ap["decision"] == "skip":
+            console.print(f"[yellow]stories held[/] - skipped by reply (ref {ap['ref']})")
+            return
+        if ap["decision"] != "approve":
+            console.print(f"[yellow]stories: waiting for a reply[/] (ref {ap['ref']})")
+            return
+        console.print(f"[green]stories approved[/] by {ap['decided_by']} (ref {ap['ref']})")
+
+    _post_stories_now(items, today, dry_run)
+
+
+def _story_rows(manifest: dict) -> list[dict]:
+    """The manifest's stories with their event rows and a printable time."""
+    from .carousel import manifest_stories
+
+    by_id = {e["id"]: e for e in pipeline.all_events()}
+    out = []
+    for st in manifest_stories(manifest):
+        ev = by_id.get(st.get("event_id"))
+        if not ev or not st.get("file"):
+            continue
+        st["row"] = ev
+        st["when"] = "all day" if ev.get("all_day") else ev["starts_at"][11:16]
+        out.append(st)
+    return out
+
+
+def _post_stories_now(items: list[dict], today: str, dry_run: bool) -> None:
+    """Send the day's stories. Idempotent per story; the switches are
+    checked here, at the last step, for the same reason as the carousel's."""
+    from .publish import publish_instagram_story
+
+    s = get_settings()
+    if not dry_run and not s.publish_enabled:
+        console.print(
+            "[yellow]publishing is off[/] (EN_PUBLISH_ENABLED is not true) - nothing sent"
+        )
+        return
+    if not dry_run and not s.stories_enabled:
+        console.print("[yellow]stories are off[/] (EN_STORIES_ENABLED is not true) - nothing sent")
+        return
+    sent = skipped = 0
+    for st in items:
+        media = publish_instagram_story(st["row"], file=st["file"], day=today, dry_run=dry_run)
+        if dry_run:
+            continue
+        if media:
+            sent += 1
+            console.print(f"[green]story[/] {media}  {st['when']:8} {st['title'][:48]}")
+        else:
+            skipped += 1
+    if not dry_run:
+        console.print(
+            f"[green]{sent} {'story' if sent == 1 else 'stories'} posted[/]"
+            + (f", {skipped} already posted today" if skipped else "")
+        )
+
+
 @cli.command()
 @click.option("--site-dir", default="site_output", show_default=True)
-@click.option("--status", "show_status", is_flag=True, help="Show today's request and stop")
-@click.option("--void", is_flag=True, help="Forget today's request so the next run asks again")
+@click.option("--status", "show_status", is_flag=True, help="Show today's requests and stop")
+@click.option("--void", is_flag=True, help="Forget today's requests so the next run asks again")
 def approvals(site_dir: str, show_status: bool, void: bool) -> None:
-    """Read the inbox for a reply to today's approval request, and act on it.
+    """Read the inbox for replies to today's approval requests, and act on them.
 
-    Runs every ten minutes from its own timer. Cheap when nothing is pending:
-    no request today, or one already decided, and it exits without touching
-    the mailbox. On APPROVE it posts; on SKIP it records the hold.
+    Runs every ten minutes from its own timer. Two requests can be open on a
+    day, the carousel's and the stories', each with its own ref and its own
+    reply. Cheap when nothing is pending: no request today, or every one
+    decided, and it exits without touching the mailbox. On APPROVE it posts;
+    on SKIP it records the hold.
     """
     from . import approval
+    from . import stories as st_mod
     from .carousel import read_manifest
 
     today = _dt.date.today().isoformat()
+    gates = [("post", today), ("stories", st_mod.approval_key(today))]
+
     if void:
+        gone = [label for label, key in gates if db.delete_approval(key)]
         console.print(
-            "[yellow]voided today's request[/]"
-            if db.delete_approval(today)
+            f"[yellow]voided today's {' and '.join(gone)} request(s)[/]"
+            if gone
             else "[blue]nothing to void[/]"
         )
         return
-    ap = db.get_approval(today)
-    if ap is None:
+
+    open_gates = [(label, key, db.get_approval(key)) for label, key in gates]
+    open_gates = [(label, key, ap) for label, key, ap in open_gates if ap is not None]
+    if not open_gates:
         console.print("[blue]no approval request today[/]")
         return
-    if show_status or ap["decision"]:
-        console.print(
-            f"  ref {ap['ref']}  requested {ap['requested_at'][:16]}  "
-            f"decision: {ap['decision'] or 'waiting'}"
-            + (f" ({ap['decided_by']}, {ap['decided_at'][:16]})" if ap["decision"] else "")
-        )
-        if show_status or ap["decision"] != "approve":
-            return
-
-    if not ap["decision"]:
-        try:
-            decision, who = approval.check_inbox(ap["ref"], ap.get("message_id") or "")
-        except Exception as exc:  # IMAP down is a retry in ten minutes, not a failure
-            console.print(f"[yellow]could not read the inbox:[/] {exc}")
-            return
-        if not decision:
-            console.print(f"[blue]still waiting[/] (ref {ap['ref']})")
-            return
-        db.record_approval_decision(today, decision, who)
-        console.print(f"[green]reply received[/] - {decision.upper()} from {who}")
-        if decision != "approve":
-            return
 
     manifest = read_manifest(Path(site_dir) / "cards")
-    if manifest is None or manifest.get("day") != today:
-        if db.published_on("instagram", today):
-            console.print("[blue]already posted today[/]")
-            return
-        console.print("[red]approved, but today's manifest is missing; run build + deploy[/]")
-        raise SystemExit(1)
-    posts = _manifest_rows(manifest)
-    # Every carousel already out: nothing to do. Some out and some not (the
-    # second failed on Instagram's side, say) falls through, and the ones that
-    # went are skipped one by one inside _post_now.
-    if posts and all(db.already_published("instagram", _publish_key(today, p)) for p in posts):
-        console.print("[blue]already posted today[/]")
-        return
-    _post_now(posts, today, False, False, dry_run=False)
+    for label, key, ap in open_gates:
+        if show_status or ap["decision"]:
+            console.print(
+                f"  {label:7} ref {ap['ref']}  requested {ap['requested_at'][:16]}  "
+                f"decision: {ap['decision'] or 'waiting'}"
+                + (f" ({ap['decided_by']}, {ap['decided_at'][:16]})" if ap["decision"] else "")
+            )
+            if show_status or ap["decision"] != "approve":
+                continue
+
+        if not ap["decision"]:
+            try:
+                decision, who = approval.check_inbox(ap["ref"], ap.get("message_id") or "")
+            except Exception as exc:  # IMAP down is a retry in ten minutes, not a failure
+                console.print(f"[yellow]could not read the inbox:[/] {exc}")
+                return
+            if not decision:
+                console.print(f"[blue]{label}: still waiting[/] (ref {ap['ref']})")
+                continue
+            db.record_approval_decision(key, decision, who)
+            console.print(f"[green]{label}: reply received[/] - {decision.upper()} from {who}")
+            if decision != "approve":
+                continue
+
+        if manifest is None or manifest.get("day") != today:
+            if label == "post" and db.published_on("instagram", today):
+                console.print("[blue]already posted today[/]")
+                continue
+            console.print(
+                f"[red]{label} approved, but today's manifest is missing; run build + deploy[/]"
+            )
+            raise SystemExit(1)
+
+        if label == "post":
+            posts = _manifest_rows(manifest)
+            # Every carousel already out: nothing to do. Some out and some not
+            # (the second failed on Instagram's side, say) falls through, and
+            # the ones that went are skipped one by one inside _post_now.
+            if posts and all(
+                db.already_published("instagram", _publish_key(today, p)) for p in posts
+            ):
+                console.print("[blue]already posted today[/]")
+                continue
+            _post_now(posts, today, False, False, dry_run=False)
+        else:
+            items = _story_rows(manifest)
+            if items and all(
+                db.already_published("instagram_story", st_mod.publish_key(today, st["event_id"]))
+                for st in items
+            ):
+                console.print("[blue]stories already posted today[/]")
+                continue
+            _post_stories_now(items, today, dry_run=False)
 
 
 @cli.command()

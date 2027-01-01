@@ -223,6 +223,39 @@ class MetaClient:
             raise MetaError(f"publish returned no media id: {published}")
         return str(media_id)
 
+    def publish_story(self, *, image_url: str) -> str:
+        """Publish one image as a story. Returns the published media id.
+
+        Same two-step container flow as a feed post with ``media_type=STORIES``.
+        Stories take no caption, no user tags and no link sticker through the
+        API, so everything a viewer needs has to be drawn on the image.
+        """
+        container = _post(
+            f"{self.v}/{self.ig_user_id}/media",
+            {"media_type": "STORIES", "image_url": image_url, "access_token": self.token},
+        )
+        creation_id = container.get("id")
+        if not creation_id:
+            raise MetaError(f"no story container id returned: {container}")
+        for _ in range(10):
+            status = _get(
+                f"{self.v}/{creation_id}",
+                {"fields": "status_code", "access_token": self.token},
+            )
+            if status.get("status_code") == "FINISHED":
+                break
+            if status.get("status_code") == "ERROR":
+                raise MetaError(f"story container {creation_id} failed processing")
+            time.sleep(3)
+        published = _post(
+            f"{self.v}/{self.ig_user_id}/media_publish",
+            {"creation_id": str(creation_id), "access_token": self.token},
+        )
+        media_id = published.get("id")
+        if not media_id:
+            raise MetaError(f"story publish returned no media id: {published}")
+        return str(media_id)
+
     def publish_carousel(
         self, *, image_urls: list[str], caption: str, user_tags: list[list[dict]] | None = None
     ) -> str:

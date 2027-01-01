@@ -17,6 +17,22 @@
   {% endif %}
 </section>
 
+{% if stories %}
+<section class="stories" id="stories" aria-labelledby="stories-head">
+  <h2 id="stories-head">Today's stories<span class="n">{{ stories|length }} event{{ '' if stories|length == 1 else 's' }}</span></h2>
+  <p class="aside">One story per event happening today, each the organizer's own
+     flyer or our text card, with the time and where to find the details.</p>
+  <div class="story-row">
+    {% for st in stories %}
+    <figure class="story">
+      <img src="{{ base_path }}/cards/{{ st.file }}" alt="Story for {{ st.title }}" loading="lazy">
+      <figcaption>{{ st.title }}{% if st.account %} &middot; flyer by @{{ st.account }}{% endif %}</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if posts %}
 <section class="preview">
   <div class="phones">
@@ -54,7 +70,7 @@
        <a href="{{ base_path }}/about.html">More about how this works</a>.</p>
   </aside>
 </section>
-{% else %}
+{% elif not stories %}
 <p class="empty">Nothing is queued right now. A post only goes out when there
    are at least two events coming up, so a quiet week carries no post and the
    <a href="{{ base_path }}/">calendar</a> simply stays current.</p>

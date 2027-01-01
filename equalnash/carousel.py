@@ -203,17 +203,35 @@ def user_tags_for(slides: list[dict[str, Any]]) -> list[list[dict]]:
 MANIFEST_NAME = "manifest.json"
 
 
-def write_manifest(cards_dir: Path, *, day: str, posts: list[dict[str, Any]]) -> Path:
-    """Record exactly what this build put on the site, for `publish` to send.
+def write_manifest(
+    cards_dir: Path,
+    *,
+    day: str,
+    posts: list[dict[str, Any]],
+    stories: list[dict[str, Any]] | None = None,
+) -> Path:
+    """Record exactly what this build put on the site, for `publish` and
+    `stories` to send.
 
     ``posts`` is one entry per carousel: ``{"part", "parts", "span",
     "caption", "events": [ids], "slides": [...]}``. A day that fits in one
-    carousel is a list of one.
+    carousel is a list of one. ``stories`` is one entry per day-of story:
+    ``{"file", "event_id", "title", "kind", "account", "sha"}``.
     """
     cards_dir.mkdir(parents=True, exist_ok=True)
     path = cards_dir / MANIFEST_NAME
-    path.write_text(json.dumps({"day": day, "posts": posts}, indent=1), encoding="utf-8")
+    path.write_text(
+        json.dumps({"day": day, "posts": posts, "stories": stories or []}, indent=1),
+        encoding="utf-8",
+    )
     return path
+
+
+def manifest_stories(manifest: dict[str, Any]) -> list[dict[str, Any]]:
+    """The day-of stories a manifest describes; none for manifests written
+    before stories existed (2027-01-01)."""
+    rows = manifest.get("stories")
+    return [dict(r) for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
 
 def manifest_posts(manifest: dict[str, Any]) -> list[dict[str, Any]]:

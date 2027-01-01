@@ -98,6 +98,19 @@ class Settings(BaseSettings):
     # Off when the Page is not the point; the Instagram post is unaffected.
     publish_facebook: bool = Field(default=True)
 
+    # --- Stories ----------------------------------------------------------
+    # Day-of reminders: one story per event happening today, rendered from
+    # the same flyer or text slide the carousel uses, posted by the daily run
+    # every morning. Stories vanish in 24 hours, so an event that was in
+    # Monday's carousel is announced again on its day without wearing on the
+    # feed. Off by default like everything outward-facing; its own approval
+    # switch so it can be trusted to run unattended before the carousels are.
+    stories_enabled: bool = Field(default=False)
+    stories_require_approval: bool = Field(default=True)
+    # An event that started this many hours before the run is not announced:
+    # a 9am clinic is not "today" at 10:30. All-day events are always included.
+    stories_grace_hours: int = Field(default=1)
+
     # --- Approval gate ----------------------------------------------------
     # On a posting day the run builds the post, emails it, and waits for a
     # reply that says APPROVE before anything is sent. The reply is read back

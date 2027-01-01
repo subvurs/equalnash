@@ -1030,3 +1030,42 @@ table.cal-week a.pip {
   table.cal-week .daynum { font-size: 1.3rem; }
   table.cal-week .mo { display: none; }
 }
+
+/* ---------- Today's stories, on the Next Post page ---------- */
+
+.stories { margin: 1.4rem 0 0.6rem; }
+.stories h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--poster);
+  font-weight: 400;
+  font-size: 1.75rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin: 0 0 0.3rem;
+  padding-bottom: 0.22rem;
+  border-bottom: 5px solid var(--ink);
+}
+.stories h2 .n {
+  margin-left: auto;
+  font-family: var(--grot);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--red);
+}
+.story-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1rem;
+  margin: 0.8rem 0 0;
+}
+.story { margin: 0; min-width: 0; }
+.story img { display: block; width: 100%; height: auto; border: 3px solid var(--ink); }
+.story figcaption {
+  font-family: var(--grot);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  margin-top: 0.3rem;
+}
