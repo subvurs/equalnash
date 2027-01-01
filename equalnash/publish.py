@@ -165,7 +165,7 @@ def build_instagram_caption(
     # When the day needs several carousels, each says so, so a reader who
     # lands on one knows to look for the others.
     header = [
-        "Community events in Nashville." + (f" Post {part} of {parts}." if parts > 1 else ""),
+        "Community events in Nashville" + (f" ({part} of {parts})." if parts > 1 else "."),
         "",
     ]
     budget = IG_CAPTION_LIMIT - len("\n".join(header + footer)) - 2

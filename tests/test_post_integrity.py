@@ -113,7 +113,8 @@ def test_more_events_than_a_carousel_holds_become_several_carousels(store, tmp_p
     assert len(files) == len(set(files)) == 17, "no two slides may share a file name"
     for f in files:
         assert (out / "cards" / f).exists(), f
-    assert "Post 1 of 2." in posts[0]["caption"] and "Post 2 of 2." in posts[1]["caption"]
+    assert posts[0]["caption"].startswith("Community events in Nashville (1 of 2).")
+    assert posts[1]["caption"].startswith("Community events in Nashville (2 of 2).")
     # Contiguous date ranges, in order.
     assert posts[0]["events"][-1] < posts[1]["events"][0]
     assert posts[0]["span"] and posts[1]["span"] and posts[0]["span"] != posts[1]["span"]

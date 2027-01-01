@@ -191,9 +191,9 @@ def test_a_caption_says_which_post_of_the_day_it_is():
 
     evs = [_cap_ev(1, 3), _cap_ev(2, 5)]
     alone = build_instagram_caption(evs, site_url="https://x")
-    assert "Post 1 of" not in alone
+    assert "(1 of" not in alone and alone.splitlines()[0] == "Community events in Nashville."
     second = build_instagram_caption(evs, site_url="https://x", part=2, parts=3)
-    assert second.splitlines()[0] == "Community events in Nashville. Post 2 of 3."
+    assert second.splitlines()[0] == "Community events in Nashville (2 of 3)."
 
 
 def test_the_caption_is_not_trimmed_to_a_carousel_on_its_own():
