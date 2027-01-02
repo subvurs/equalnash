@@ -223,17 +223,20 @@ class MetaClient:
             raise MetaError(f"publish returned no media id: {published}")
         return str(media_id)
 
-    def publish_story(self, *, image_url: str) -> str:
+    def publish_story(self, *, image_url: str, user_tags: list[dict] | None = None) -> str:
         """Publish one image as a story. Returns the published media id.
 
         Same two-step container flow as a feed post with ``media_type=STORIES``.
-        Stories take no caption, no user tags and no link sticker through the
-        API, so everything a viewer needs has to be drawn on the image.
+        Stories take no caption and no stickers (link, poll, location) through
+        the API, but they do take ``user_tags``: "mentioning users without a
+        sticker is supported", coordinates optional. That mention is what
+        notifies the organization, so it is always sent. Everything else a
+        viewer needs is drawn on the image.
         """
-        container = _post(
-            f"{self.v}/{self.ig_user_id}/media",
-            {"media_type": "STORIES", "image_url": image_url, "access_token": self.token},
-        )
+        params = {"media_type": "STORIES", "image_url": image_url, "access_token": self.token}
+        if user_tags:
+            params["user_tags"] = json.dumps(user_tags)
+        container = _post(f"{self.v}/{self.ig_user_id}/media", params)
         creation_id = container.get("id")
         if not creation_id:
             raise MetaError(f"no story container id returned: {container}")

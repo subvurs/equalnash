@@ -411,12 +411,23 @@ def publish_instagram_story(
         return None
     url = f"{s.site_url.rstrip('/')}/cards/{file}"
     if dry_run:
-        print(f"  story {event['starts_at'][11:16] or 'all day':9} {event['title'][:48]}  {url}")
+        who = ", ".join(
+            "@" + a for a in (event.get("accounts") or []) if a and not is_submission(a)
+        )
+        print(
+            f"  story {event['starts_at'][11:16] or 'all day':9} {event['title'][:48]}  {url}"
+            + (f"  mentions {who}" if who else "")
+        )
         return None
+    # Mention every organization that announced it, so they are notified
+    # and can reshare. A submission has no handle to mention.
+    tags = [{"username": a} for a in (event.get("accounts") or []) if a and not is_submission(a)][
+        :IG_MENTION_LIMIT
+    ]
     if not db.claim_publication("instagram_story", key):
         return None
     try:
-        media_id = _client().publish_story(image_url=url)
+        media_id = _client().publish_story(image_url=url, user_tags=tags or None)
     except Exception:
         db.release_claim("instagram_story", key)
         raise

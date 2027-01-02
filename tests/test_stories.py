@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import io
+import json
 
 import pytest
 from click.testing import CliRunner
@@ -212,16 +213,19 @@ def built(store, tmp_path, monkeypatch):
     posted: list[str] = []
     import equalnash.publish as pub
 
+    tagged: list[list[dict] | None] = []
+
     class FakeClient:
-        def publish_story(self, *, image_url):
+        def publish_story(self, *, image_url, user_tags=None):
             posted.append(image_url)
+            tagged.append(user_tags)
             return f"m{len(posted)}"
 
     monkeypatch.setattr(pub, "_client", lambda: FakeClient())
     monkeypatch.setenv("EN_PUBLISH_ENABLED", "true")
     monkeypatch.setenv("EN_STORIES_ENABLED", "true")
     get_settings.cache_clear()
-    return {"out": out, "sent": sent, "posted": posted}
+    return {"out": out, "sent": sent, "posted": posted, "tagged": tagged}
 
 
 def test_first_run_emails_the_stories_and_posts_nothing(built):
@@ -256,6 +260,8 @@ def test_an_approve_reply_posts_each_story_once(built, monkeypatch):
     assert "stories: reply received - APPROVE" in r.output
     assert len(built["posted"]) == 2
     assert all(u.startswith("https://equalnashville.com/cards/") for u in built["posted"])
+    # The organization is mentioned on every story, which is what notifies it.
+    assert built["tagged"] == [[{"username": "tnjfon"}], [{"username": "tnjfon"}]]
     keys = {
         r_[0]
         for r_ in db.get_connection()
@@ -319,9 +325,36 @@ def test_the_meta_client_sends_a_story_container():
     orig_post, orig_get = mc._post, mc._get
     mc._post, mc._get = fake_post, fake_get
     try:
-        assert c.publish_story(image_url="https://x/s.jpg") == "story-9"
+        assert (
+            c.publish_story(image_url="https://x/s.jpg", user_tags=[{"username": "tnjfon"}])
+            == "story-9"
+        )
     finally:
         mc._post, mc._get = orig_post, orig_get
     assert calls[0][1]["media_type"] == "STORIES" and calls[0][1]["image_url"] == "https://x/s.jpg"
     assert "caption" not in calls[0][1]
+    assert json.loads(calls[0][1]["user_tags"]) == [{"username": "tnjfon"}]
     assert calls[1][0].endswith("/media_publish") and calls[1][1]["creation_id"] == "c1"
+
+
+def test_a_submitted_event_mentions_nobody(store, monkeypatch):
+    """The placeholder account behind a hashtag submission is a stranger's."""
+    import equalnash.publish as pub
+
+    sent: list = []
+
+    class Client:
+        def publish_story(self, *, image_url, user_tags=None):
+            sent.append(user_tags)
+            return "m1"
+
+    monkeypatch.setattr(pub, "_client", lambda: Client())
+    ev = {
+        "id": "s1",
+        "title": "T",
+        "starts_at": f"{TODAY}T18:00",
+        "all_day": 0,
+        "accounts": ["submitted"],
+    }
+    assert pub.publish_instagram_story(ev, file="s.jpg", day=TODAY.isoformat()) == "m1"
+    assert sent == [None]
