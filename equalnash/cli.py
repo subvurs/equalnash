@@ -506,6 +506,7 @@ def _post_now(posts, today, skip_instagram, skip_facebook, dry_run) -> None:
     line and go no further.
     """
     from .publish import publish_facebook_roundup, publish_instagram_carousel
+    from .sending import Busy, sending
 
     if not dry_run and not get_settings().publish_enabled:
         console.print(
@@ -513,6 +514,24 @@ def _post_now(posts, today, skip_instagram, skip_facebook, dry_run) -> None:
         )
         return
 
+    try:
+        with sending():
+            _send_posts(
+                posts,
+                today,
+                skip_instagram,
+                skip_facebook,
+                dry_run,
+                publish_facebook_roundup,
+                publish_instagram_carousel,
+            )
+    except Busy:
+        console.print("[yellow]another sender is running[/] - leaving it to finish")
+
+
+def _send_posts(
+    posts, today, skip_instagram, skip_facebook, dry_run, publish_facebook_roundup, publish_carousel
+) -> None:
     if not skip_instagram:
         for post in posts:
             label = (
@@ -520,7 +539,7 @@ def _post_now(posts, today, skip_instagram, skip_facebook, dry_run) -> None:
             )
             if dry_run and post["parts"] > 1:
                 print(f"--- {label} ---")
-            media = publish_instagram_carousel(
+            media = publish_carousel(
                 post["rows"],
                 slides=post["slides"],
                 caption=post["caption"],
@@ -753,16 +772,25 @@ def _post_stories_now(items: list[dict], today: str, dry_run: bool) -> None:
     if not dry_run and not s.stories_enabled:
         console.print("[yellow]stories are off[/] (EN_STORIES_ENABLED is not true) - nothing sent")
         return
+    from .sending import Busy, sending
+
     sent = skipped = 0
-    for st in items:
-        media = publish_instagram_story(st["row"], file=st["file"], day=today, dry_run=dry_run)
-        if dry_run:
-            continue
-        if media:
-            sent += 1
-            console.print(f"[green]story[/] {media}  {st['when']:8} {st['title'][:48]}")
-        else:
-            skipped += 1
+    try:
+        with sending():
+            for st in items:
+                media = publish_instagram_story(
+                    st["row"], file=st["file"], day=today, dry_run=dry_run
+                )
+                if dry_run:
+                    continue
+                if media:
+                    sent += 1
+                    console.print(f"[green]story[/] {media}  {st['when']:8} {st['title'][:48]}")
+                else:
+                    skipped += 1
+    except Busy:
+        console.print("[yellow]another sender is running[/] - leaving it to finish")
+        return
     if not dry_run:
         console.print(
             f"[green]{sent} {'story' if sent == 1 else 'stories'} posted[/]"

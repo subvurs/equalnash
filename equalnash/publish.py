@@ -373,15 +373,23 @@ def publish_instagram_carousel(
             print(f"  slide {sl['kind']:12} {u}{tag}")
         return None
 
+    # Claim the row first. A second sender arriving while Instagram is still
+    # processing this one finds the claim and leaves it alone.
+    if not db.claim_publication("instagram", publish_key):
+        return None
     client = _client()
     from .carousel import user_tags_for
 
-    if len(urls) >= 2:
-        media_id = client.publish_carousel(
-            image_urls=urls, caption=caption, user_tags=user_tags_for(slides)
-        )
-    else:
-        media_id = client.publish_instagram(image_url=urls[0], caption=caption)
+    try:
+        if len(urls) >= 2:
+            media_id = client.publish_carousel(
+                image_urls=urls, caption=caption, user_tags=user_tags_for(slides)
+            )
+        else:
+            media_id = client.publish_instagram(image_url=urls[0], caption=caption)
+    except Exception:
+        db.release_claim("instagram", publish_key)
+        raise
     db.record_publication(
         "instagram",
         publish_key,
@@ -405,7 +413,13 @@ def publish_instagram_story(
     if dry_run:
         print(f"  story {event['starts_at'][11:16] or 'all day':9} {event['title'][:48]}  {url}")
         return None
-    media_id = _client().publish_story(image_url=url)
+    if not db.claim_publication("instagram_story", key):
+        return None
+    try:
+        media_id = _client().publish_story(image_url=url)
+    except Exception:
+        db.release_claim("instagram_story", key)
+        raise
     db.record_publication("instagram_story", key, media_id, {"event": event["id"], "file": file})
     return media_id
 
@@ -423,6 +437,12 @@ def publish_facebook_roundup(
     if dry_run:
         print(message)
         return None
-    post_id = _client().publish_facebook(message=message, link=s.site_url)
+    if not db.claim_publication("facebook", publish_key):
+        return None
+    try:
+        post_id = _client().publish_facebook(message=message, link=s.site_url)
+    except Exception:
+        db.release_claim("facebook", publish_key)
+        raise
     db.record_publication("facebook", publish_key, post_id, {"events": [e["id"] for e in events]})
     return post_id

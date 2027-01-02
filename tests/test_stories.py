@@ -59,6 +59,16 @@ def _at(h: int, m: int = 0, days: int = 0) -> str:
     return f"{TODAY + _dt.timedelta(days=days)}T{h:02d}:{m:02d}"
 
 
+def _soon() -> str:
+    """A timed event later today whatever the clock says now: ninety minutes
+    ahead, or 23:59 when that would cross midnight. A fixed 18:30 failed the
+    first evening the suite ran after 19:30."""
+    t = _dt.datetime.now() + _dt.timedelta(minutes=90)
+    if t.date() != TODAY:
+        t = _dt.datetime.combine(TODAY, _dt.time(23, 59))
+    return t.strftime("%Y-%m-%dT%H:%M")
+
+
 # ------------------------------------------------------------ selection
 
 
@@ -66,7 +76,7 @@ def test_todays_events_only_and_not_the_ones_already_under_way(store):
     now = _dt.datetime.combine(TODAY, _dt.time(10, 30))
     _add("early", _at(8))  # began 2.5h ago: not "today" to a reader at 10:30
     _add("soon", _at(10))  # began 30 min ago, inside the grace hour
-    _add("tonight", _at(18, 30))
+    _add("tonight", _soon())
     _add("allday", _at(0), all_day=True)
     _add("tomorrow", _at(18, days=1))
     _add("pending", _at(19), status="pending")
@@ -161,7 +171,7 @@ def test_build_stories_uses_the_flyer_when_it_has_one_and_text_otherwise(
 
 
 def test_build_renders_todays_stories_into_the_manifest_and_the_preview(store, tmp_path):
-    _add("tonight", _at(18, 30))
+    _add("tonight", _soon())
     _add("later", _at(18, days=9))  # upcoming, but not today: a carousel slide, not a story
     out = tmp_path / "site"
     r = CliRunner().invoke(cli, ["build", "--output", str(out)])
@@ -190,7 +200,7 @@ def test_a_day_with_nothing_happening_writes_no_stories(store, tmp_path):
 
 @pytest.fixture
 def built(store, tmp_path, monkeypatch):
-    _add("tonight", _at(18, 30))
+    _add("tonight", _soon())
     _add("allday", _at(0), all_day=True)
     _add("later", _at(18, days=9))
     out = tmp_path / "site"

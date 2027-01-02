@@ -474,6 +474,38 @@ def published_on(kind: str, day: str) -> bool:
     return row is not None
 
 
+def claim_publication(kind: str, publish_key: str) -> bool:
+    """Take the row for a publication BEFORE calling Instagram.
+
+    True if this caller now owns it; False if a row already exists, whether a
+    finished publication or another sender's claim made moments ago. The
+    UNIQUE (kind, publish_key) constraint is what makes this atomic. Without
+    it, two senders running a few seconds apart on 2027-01-01 both found no
+    record for the third carousel and both posted it.
+    """
+    conn = get_connection()
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO publications (kind, publish_key, target_ref, payload, published_at)"
+        " VALUES (?,?,?,?,?)",
+        (kind, publish_key, "", json.dumps({"claimed": True}), _now()),
+    )
+    conn.commit()
+    conn.close()
+    return cur.rowcount == 1
+
+
+def release_claim(kind: str, publish_key: str) -> None:
+    """Give a claim back when the call to Instagram failed, so the next run
+    may try again. Only an unfinished claim (no target_ref) is removed."""
+    conn = get_connection()
+    conn.execute(
+        "DELETE FROM publications WHERE kind=? AND publish_key=? AND target_ref=''",
+        (kind, publish_key),
+    )
+    conn.commit()
+    conn.close()
+
+
 def record_publication(kind: str, publish_key: str, target_ref: str, payload: Any = None) -> None:
     conn = get_connection()
     conn.execute(
