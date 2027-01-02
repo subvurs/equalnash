@@ -687,15 +687,18 @@ dl.facts dd {
 
 /* ---------- Post preview ---------- */
 
-.preview {
-  display: grid;
-  grid-template-columns: minmax(16rem, 24rem) minmax(14rem, 1fr);
-  gap: 2.2rem;
-  align-items: start;
-  margin-top: 1.5rem;
-}
+.preview { margin-top: 1.5rem; }
 
-.phones { display: flex; flex-direction: column; gap: 1.6rem; min-width: 0; }
+/* Carousels sit side by side, two or three to a row, each no wider than a
+   phone; a lone carousel keeps phone width rather than stretching across the
+   page. The notes run full width underneath. */
+.phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 19.5rem));
+  justify-content: start;
+  gap: 1.6rem;
+  min-width: 0;
+}
 .phone { border: 3px solid var(--ink); min-width: 0; }
 .phone .part {
   margin: 0;
@@ -739,9 +742,20 @@ dl.facts dd {
   font: inherit;
   font-size: 0.88rem;
   margin: 0;
+  max-height: 19rem;
+  overflow-y: auto;
 }
 
-.preview-notes { min-width: 0; }
+.preview-notes {
+  min-width: 0;
+  margin-top: 2rem;
+  padding-top: 1.2rem;
+  border-top: 4px solid var(--ink);
+  column-count: 2;
+  column-gap: 2.6rem;
+}
+.preview-notes h2 { break-after: avoid; margin-top: 0; }
+.preview-notes p { break-inside: avoid; }
 .preview-notes h2 {
   font-family: var(--poster);
   font-weight: 400;
@@ -783,7 +797,8 @@ footer .built {
 /* ---------- Narrow ---------- */
 
 @media (max-width: 46rem) {
-  .preview { grid-template-columns: 1fr; gap: 1.5rem; }
+  .preview-notes { column-count: 1; }
+  .phones { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 34rem) {
