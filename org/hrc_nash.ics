@@ -1,0 +1,38 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:@hrc_nash via Equal Nashville
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:8cb6db706cb6acd2@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270116T110000
+DTEND;TZID=America/Chicago:20270116T130000
+SUMMARY:Walk with Shawn - MLK Day of Service
+LOCATION:Hadley Park 1025 28th Ave. N.\, Nashville\, TN 37208
+DESCRIPTION:Join HRC Nashville for a community walk honoring Dr. Martin L
+ uther King Jr. and celebrating the life of Shawn Dromgoole on MLK Day of 
+ Service.\nAnnounced by @hrc_nash.\nNot organized by Equal Nashville\; con
+ firm details with the organizer.
+URL:https://equalnashville.com/events/8cb6db706cb6acd2.html
+END:VEVENT
+END:VCALENDAR

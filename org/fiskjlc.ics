@@ -1,0 +1,50 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:@fiskjlc via Equal Nashville
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:4f04149e75cc35a6@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;VALUE=DATE:20261022
+DTEND;VALUE=DATE:20261023
+SUMMARY:Creative Justice Gallery Experience
+LOCATION:John Lewis Center for Social Justice
+DESCRIPTION:The Creative Justice Gallery Experience will be held at the J
+ ohn Lewis Center for Social Justice\, Fisk University. Join us on October
+  22-23.\nAnnounced by @fiskjlc.\nNot organized by Equal Nashville\; confi
+ rm details with the organizer.
+URL:https://equalnashville.com/events/4f04149e75cc35a6.html
+END:VEVENT
+BEGIN:VEVENT
+UID:d6e780c3cce65bcd@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20261118T150000
+SUMMARY:Afro-Indigenous Identities Talk with Dr. Ricardo Guthrie
+LOCATION:NKA Gallery 10th Avenue N and Buchanan Street\, North Nashville\
+ , TN
+DESCRIPTION:Dr. Ricardo Guthrie of Fisk University will discuss Afro-Indi
+ genous Identities.\nAnnounced by @fiskjlc.\nNot organized by Equal Nashvi
+ lle\; confirm details with the organizer.
+URL:https://equalnashville.com/events/d6e780c3cce65bcd.html
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,101 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Justice via Equal Nashville
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:91fe4057f22bcad6@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270103T140000
+DTEND;TZID=America/Chicago:20270103T160000
+SUMMARY:NAACP Nashville Installation Ceremony
+LOCATION:Friendship Missionary Baptist Church 2800 Buena Vista Pike\, Nas
+ hville\, TN 37218
+DESCRIPTION:Join the NAACP Nashville Branch 5606-B for the Installation C
+ eremony of newly elected officers\, with Rev. Dr. Frank D. Stevenson serv
+ ing as installing officer. A light reception will follow.\nAnnounced by @
+ nashville_naacp.\nNot organized by Equal Nashville\; confirm details with
+  the organizer.
+URL:https://equalnashville.com/events/91fe4057f22bcad6.html
+END:VEVENT
+BEGIN:VEVENT
+UID:576d5e27cb9d9e6f@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270115T180000
+SUMMARY:5th Annual MLK Day Awards Gala
+LOCATION:Omni Hotel
+DESCRIPTION:The 5th Annual MLK Day Awards Gala will be held on Friday\, J
+ anuary 15 at the Omni Hotel. Doors open at 6 p.m.\nAnnounced by @nashvi
+ llemlkday.\nNot organized by Equal Nashville\; confirm details with the o
+ rganizer.
+URL:https://equalnashville.com/events/576d5e27cb9d9e6f.html
+END:VEVENT
+BEGIN:VEVENT
+UID:8cb6db706cb6acd2@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270116T110000
+DTEND;TZID=America/Chicago:20270116T130000
+SUMMARY:Walk with Shawn - MLK Day of Service
+LOCATION:Hadley Park 1025 28th Ave. N.\, Nashville\, TN 37208
+DESCRIPTION:Join HRC Nashville for a community walk honoring Dr. Martin L
+ uther King Jr. and celebrating the life of Shawn Dromgoole on MLK Day of 
+ Service.\nAnnounced by @hrc_nash.\nNot organized by Equal Nashville\; con
+ firm details with the organizer.
+URL:https://equalnashville.com/events/8cb6db706cb6acd2.html
+END:VEVENT
+BEGIN:VEVENT
+UID:54871584e75174f4@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+SUMMARY:MLK Day March
+DESCRIPTION:Join the community march on Jan 18\, 2027 to honor Dr. Ma
+ rtin Luther King Jr.'s legacy and work toward building the Beloved Commun
+ ity.\nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashville\; 
+ confirm details with the organizer.
+URL:https://equalnashville.com/events/54871584e75174f4.html
+END:VEVENT
+BEGIN:VEVENT
+UID:4714df7dfe95f35b@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;VALUE=DATE:20270118
+DTEND;VALUE=DATE:20270119
+SUMMARY:5th Annual MLK Day Awards Gala
+DESCRIPTION:Celebrate the 2027 IMF/MLK Beloved Community Champion of Just
+ ice Award at the fifth annual MLK Day Awards Gala.\nAnnounced by @nashvil
+ lemlkday.\nNot organized by Equal Nashville\; confirm details with the or
+ ganizer.
+URL:https://equalnashville.com/events/4714df7dfe95f35b.html
+END:VEVENT
+BEGIN:VEVENT
+UID:9b346f728eeae090@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270118T100000
+SUMMARY:2027 MLK Day Convocation
+LOCATION:TSU Gentry Center
+DESCRIPTION:Join us for the 2027 MLK Day Convocation to honor Dr. Martin 
+ Luther King Jr.’s legacy and renew our commitment to service\, equality
+ \, and the Beloved Community.\nAnnounced by @nashvillemlkday.\nNot organi
+ zed by Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/9b346f728eeae090.html
+END:VEVENT
+END:VCALENDAR

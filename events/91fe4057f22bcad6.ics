@@ -1,0 +1,40 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:NAACP Nashville Installation Ceremony
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:91fe4057f22bcad6@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270103T140000
+DTEND;TZID=America/Chicago:20270103T160000
+SUMMARY:NAACP Nashville Installation Ceremony
+LOCATION:Friendship Missionary Baptist Church 2800 Buena Vista Pike\, Nas
+ hville\, TN 37218
+DESCRIPTION:Join the NAACP Nashville Branch 5606-B for the Installation C
+ eremony of newly elected officers\, with Rev. Dr. Frank D. Stevenson serv
+ ing as installing officer. A light reception will follow.\nAnnounced by @
+ nashville_naacp.\nNot organized by Equal Nashville\; confirm details with
+  the organizer.
+URL:https://equalnashville.com/events/91fe4057f22bcad6.html
+END:VEVENT
+END:VCALENDAR

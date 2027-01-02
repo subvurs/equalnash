@@ -1,0 +1,38 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Workers' Public Action for Unpaid Wages
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:b1c8dbc383f75ad3@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20261219T120000
+SUMMARY:Workers' Public Action for Unpaid Wages
+LOCATION:Multiple locations
+DESCRIPTION:A coordinated public action on Saturday\, Dec 19\, 2026 a
+ t three downtown sites (12 pm Kenect Nashville\, 1 pm Airbnb\, 2 pm
+  Jeff Ruby’s) to demand unpaid wages.\nAnnounced by @workersdignityproj
+ ect.\nNot organized by Equal Nashville\; confirm details with the organiz
+ er.
+URL:https://equalnashville.com/events/b1c8dbc383f75ad3.html
+END:VEVENT
+END:VCALENDAR

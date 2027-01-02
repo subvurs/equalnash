@@ -1,0 +1,63 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Faith via Equal Nashville
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:f486bfc3c4167539@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270110T150000
+SUMMARY:Women of Faith | MLK Week 2027
+LOCATION:Scarritt Bennett Center
+DESCRIPTION:Join us for an inspiring afternoon of faith\, fellowship\, an
+ d meaningful conversation as women of faith gather to share\, uplift\, an
+ d encourage one another.\nAnnounced by @nashvillemlkday.\nNot organized b
+ y Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/f486bfc3c4167539.html
+END:VEVENT
+BEGIN:VEVENT
+UID:90a8789a3fb02cd6@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;VALUE=DATE:20270111
+DTEND;VALUE=DATE:20270112
+SUMMARY:MLK Day of Service: Citywide Day of Prayer
+LOCATION:Across Nashville\, TN
+DESCRIPTION:A citywide day of prayer on Martin Luther King Jr. Day\, invi
+ ting churches\, families\, and community members across Nashville to unit
+ e in faith and pray for families\, peace\, leaders\, schools\, and those 
+ in need.\nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashvill
+ e\; confirm details with the organizer.
+URL:https://equalnashville.com/events/90a8789a3fb02cd6.html
+END:VEVENT
+BEGIN:VEVENT
+UID:63aa1aadc4477f56@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270114T183000
+SUMMARY:MLK Week Worship
+LOCATION:Fifteenth Avenue Baptist Church
+DESCRIPTION:An inspiring evening of worship\, unity\, and reflection cele
+ brating the legacy of Dr. Martin Luther King Jr.\, hosted at Fifteenth Av
+ enue Baptist Church.\nAnnounced by @nashvillemlkday.\nNot organized by Eq
+ ual Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/63aa1aadc4477f56.html
+END:VEVENT
+END:VCALENDAR

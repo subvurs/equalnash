@@ -1,0 +1,479 @@
+{
+ "site": "https://equalnashville.com",
+ "name": "Equal Nashville",
+ "generated_at": "2027-01-02T17:32:38Z",
+ "horizon_days": 45,
+ "timezone": "America/Chicago",
+ "disclaimer": "Gathered from public Instagram posts by Nashville community organizations. Not the organizer; confirm details with the organization before you go.",
+ "count": 18,
+ "events": [
+  {
+   "id": "4a904883ea75031d",
+   "title": "Winter Canvassing Resumption",
+   "starts_at": "2027-01-02T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "",
+   "address": "",
+   "description": "Open Table Nashville will resume winter canvassing on Jan 2, if the winter overflow shelter opens.",
+   "cost": "free",
+   "registration_url": "",
+   "category": "mutual-aid",
+   "category_label": "Mutual aid",
+   "url": "https://equalnashville.com/events/4a904883ea75031d.html",
+   "ics": "https://equalnashville.com/events/4a904883ea75031d.ics",
+   "organizers": [
+    {
+     "handle": "opentablenashville",
+     "label": "@opentablenashville",
+     "profile": "https://www.instagram.com/opentablenashville/",
+     "post": "https://www.instagram.com/p/DhWHH52BOGJ/",
+     "page": "https://equalnashville.com/org/opentablenashville.html"
+    }
+   ]
+  },
+  {
+   "id": "91fe4057f22bcad6",
+   "title": "NAACP Nashville Installation Ceremony",
+   "starts_at": "2027-01-03T14:00",
+   "ends_at": "2027-01-03T16:00",
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Friendship Missionary Baptist Church",
+   "address": "2800 Buena Vista Pike, Nashville, TN 37218",
+   "description": "Join the NAACP Nashville Branch 5606-B for the Installation Ceremony of newly elected officers, with Rev. Dr. Frank D. Stevenson serving as installing officer. A light reception will follow.",
+   "cost": "",
+   "registration_url": "",
+   "category": "justice",
+   "category_label": "Justice",
+   "url": "https://equalnashville.com/events/91fe4057f22bcad6.html",
+   "ics": "https://equalnashville.com/events/91fe4057f22bcad6.ics",
+   "organizers": [
+    {
+     "handle": "nashville_naacp",
+     "label": "@nashville_naacp",
+     "profile": "https://www.instagram.com/nashville_naacp/",
+     "post": "https://www.instagram.com/p/DhlUHvpNXdb/",
+     "page": "https://equalnashville.com/org/nashville_naacp.html"
+    }
+   ]
+  },
+  {
+   "id": "f486bfc3c4167539",
+   "title": "Women of Faith | MLK Week 2027",
+   "starts_at": "2027-01-10T15:00",
+   "ends_at": null,
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Scarritt Bennett Center",
+   "address": "",
+   "description": "Join us for an inspiring afternoon of faith, fellowship, and meaningful conversation as women of faith gather to share, uplift, and encourage one another.",
+   "cost": "",
+   "registration_url": "",
+   "category": "faith",
+   "category_label": "Faith",
+   "url": "https://equalnashville.com/events/f486bfc3c4167539.html",
+   "ics": "https://equalnashville.com/events/f486bfc3c4167539.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/Dg08XFcokxz/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "90a8789a3fb02cd6",
+   "title": "MLK Day of Service: Citywide Day of Prayer",
+   "starts_at": "2027-01-11T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "Across Nashville, TN",
+   "address": "",
+   "description": "A citywide day of prayer on Martin Luther King Jr. Day, inviting churches, families, and community members across Nashville to unite in faith and pray for families, peace, leaders, schools, and those in need.",
+   "cost": "free",
+   "registration_url": "",
+   "category": "faith",
+   "category_label": "Faith",
+   "url": "https://equalnashville.com/events/90a8789a3fb02cd6.html",
+   "ics": "https://equalnashville.com/events/90a8789a3fb02cd6.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/Dg6U0D6IN7C/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "cd2e0352afaaee15",
+   "title": "MLK Inaugural Great Debate",
+   "starts_at": "2027-01-12T18:00",
+   "ends_at": null,
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Meharry Medical College",
+   "address": "",
+   "description": "Talented high school students will take center stage to engage in thought‑provoking dialogue at the 2027 MLK Inaugural Great Debate.",
+   "cost": "",
+   "registration_url": "https://www.lyfehype.com/e/the-great-debate-adad53",
+   "category": "youth",
+   "category_label": "Youth and family",
+   "url": "https://equalnashville.com/events/cd2e0352afaaee15.html",
+   "ics": "https://equalnashville.com/events/cd2e0352afaaee15.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/Dg9b4rOJtl3/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "c3ac0ef50ae153fd",
+   "title": "MLK Labor & Human Rights Breakfast",
+   "starts_at": "2027-01-14T07:30",
+   "ends_at": "2027-01-14T10:00",
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Scarritt Bennett Center - Laskey Hall",
+   "address": "",
+   "description": "Join us for a morning of conversation, reflection, and action celebrating the ongoing fight for justice, equality, and human rights.",
+   "cost": "",
+   "registration_url": "",
+   "category": "labor",
+   "category_label": "Labor",
+   "url": "https://equalnashville.com/events/c3ac0ef50ae153fd.html",
+   "ics": "https://equalnashville.com/events/c3ac0ef50ae153fd.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DhCUkngoClH/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "63aa1aadc4477f56",
+   "title": "MLK Week Worship",
+   "starts_at": "2027-01-14T18:30",
+   "ends_at": null,
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Fifteenth Avenue Baptist Church",
+   "address": "",
+   "description": "An inspiring evening of worship, unity, and reflection celebrating the legacy of Dr. Martin Luther King Jr., hosted at Fifteenth Avenue Baptist Church.",
+   "cost": "",
+   "registration_url": "",
+   "category": "faith",
+   "category_label": "Faith",
+   "url": "https://equalnashville.com/events/63aa1aadc4477f56.html",
+   "ics": "https://equalnashville.com/events/63aa1aadc4477f56.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/Dg_srg_I-il/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "576d5e27cb9d9e6f",
+   "title": "5th Annual MLK Day Awards Gala",
+   "starts_at": "2027-01-15T18:00",
+   "ends_at": null,
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Omni Hotel",
+   "address": "",
+   "description": "The 5th Annual MLK Day Awards Gala will be held on Friday, January 15 at the Omni Hotel. Doors open at 6 p.m.",
+   "cost": "",
+   "registration_url": "",
+   "category": "justice",
+   "category_label": "Justice",
+   "url": "https://equalnashville.com/events/576d5e27cb9d9e6f.html",
+   "ics": "https://equalnashville.com/events/576d5e27cb9d9e6f.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DgacYfqpK-F/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "edbd3bdd8df6a5c8",
+   "title": "API Clarksville Gala",
+   "starts_at": "2027-01-16T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "Valor Hall",
+   "address": "",
+   "description": "The second annual API Clarksville Gala will be held on January 16, 2027 at Valor Hall.",
+   "cost": "",
+   "registration_url": "https://www.apiclarksville.org/2027gala",
+   "category": "arts",
+   "category_label": "Arts and culture",
+   "url": "https://equalnashville.com/events/edbd3bdd8df6a5c8.html",
+   "ics": "https://equalnashville.com/events/edbd3bdd8df6a5c8.ics",
+   "organizers": [
+    {
+     "handle": "apimidtn",
+     "label": "@apimidtn",
+     "profile": "https://www.instagram.com/apimidtn/",
+     "post": "https://www.instagram.com/p/DgILPQKvlWa/",
+     "page": "https://equalnashville.com/org/apimidtn.html"
+    }
+   ]
+  },
+  {
+   "id": "763b6cec37279b43",
+   "title": "Workers Dignity Project Wage Recovery Action",
+   "starts_at": "2027-01-16T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "",
+   "address": "",
+   "description": "Second action organized by the Workers Dignity Project to demand unpaid wages from Jeff Ruby’s, Hotel Kenect, Apex Apartments and related property managers.",
+   "cost": "",
+   "registration_url": "",
+   "category": "labor",
+   "category_label": "Labor",
+   "url": "https://equalnashville.com/events/763b6cec37279b43.html",
+   "ics": "https://equalnashville.com/events/763b6cec37279b43.ics",
+   "organizers": [
+    {
+     "handle": "workersdignityproject",
+     "label": "@workersdignityproject",
+     "profile": "https://www.instagram.com/workersdignityproject/",
+     "post": "https://www.instagram.com/reel/DhRRmxapQht/",
+     "page": "https://equalnashville.com/org/workersdignityproject.html"
+    }
+   ]
+  },
+  {
+   "id": "70a4fc2eb6b52e04",
+   "title": "MLK Youth Symposium",
+   "starts_at": "2027-01-16T09:00",
+   "ends_at": "2027-01-16T13:30",
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Martin Luther King Jr. Magnet School",
+   "address": "",
+   "description": "The 2027 MLK Youth Symposium for ages 7-18 will be held at Martin Luther King Jr. Magnet School on Saturday, Jan 16, with registration beginning at 8:30 AM and programming from 9:00 AM to 1:30 PM.",
+   "cost": "",
+   "registration_url": "",
+   "category": "youth",
+   "category_label": "Youth and family",
+   "url": "https://equalnashville.com/events/70a4fc2eb6b52e04.html",
+   "ics": "https://equalnashville.com/events/70a4fc2eb6b52e04.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DhJy7rhIl32/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "8cb6db706cb6acd2",
+   "title": "Walk with Shawn - MLK Day of Service",
+   "starts_at": "2027-01-16T11:00",
+   "ends_at": "2027-01-16T13:00",
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "Hadley Park",
+   "address": "1025 28th Ave. N., Nashville, TN 37208",
+   "description": "Join HRC Nashville for a community walk honoring Dr. Martin Luther King Jr. and celebrating the life of Shawn Dromgoole on MLK Day of Service.",
+   "cost": "free",
+   "registration_url": "",
+   "category": "justice",
+   "category_label": "Justice",
+   "url": "https://equalnashville.com/events/8cb6db706cb6acd2.html",
+   "ics": "https://equalnashville.com/events/8cb6db706cb6acd2.ics",
+   "organizers": [
+    {
+     "handle": "hrc_nash",
+     "label": "@hrc_nash",
+     "profile": "https://www.instagram.com/hrc_nash/",
+     "post": "https://www.instagram.com/p/DhDKpEqBC6x/",
+     "page": "https://equalnashville.com/org/hrc_nash.html"
+    }
+   ]
+  },
+  {
+   "id": "2f0d485abf01799d",
+   "title": "MLK Day Youth Rally",
+   "starts_at": "2027-01-18T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "",
+   "address": "",
+   "description": "Join the 2027 MLK Day Youth Rally to celebrate Dr. Martin Luther King Jr.’s legacy and inspire young leaders.",
+   "cost": "",
+   "registration_url": "",
+   "category": "youth",
+   "category_label": "Youth and family",
+   "url": "https://equalnashville.com/events/2f0d485abf01799d.html",
+   "ics": "https://equalnashville.com/events/2f0d485abf01799d.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DhLdJKKJhWg/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "54871584e75174f4",
+   "title": "MLK Day March",
+   "starts_at": "2027-01-18T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "",
+   "address": "",
+   "description": "Join the community march on Jan 18, 2027 to honor Dr. Martin Luther King Jr.'s legacy and work toward building the Beloved Community.",
+   "cost": "",
+   "registration_url": "",
+   "category": "justice",
+   "category_label": "Justice",
+   "url": "https://equalnashville.com/events/54871584e75174f4.html",
+   "ics": "https://equalnashville.com/events/54871584e75174f4.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DhOsdVnJQHc/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "4714df7dfe95f35b",
+   "title": "5th Annual MLK Day Awards Gala",
+   "starts_at": "2027-01-18T00:00",
+   "ends_at": null,
+   "all_day": true,
+   "timezone": "America/Chicago",
+   "venue": "",
+   "address": "",
+   "description": "Celebrate the 2027 IMF/MLK Beloved Community Champion of Justice Award at the fifth annual MLK Day Awards Gala.",
+   "cost": "",
+   "registration_url": "https://www.lyfehype.com/e/c310b4",
+   "category": "justice",
+   "category_label": "Justice",
+   "url": "https://equalnashville.com/events/4714df7dfe95f35b.html",
+   "ics": "https://equalnashville.com/events/4714df7dfe95f35b.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DhoP6lvJAaV/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "9b346f728eeae090",
+   "title": "2027 MLK Day Convocation",
+   "starts_at": "2027-01-18T10:00",
+   "ends_at": null,
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "TSU Gentry Center",
+   "address": "",
+   "description": "Join us for the 2027 MLK Day Convocation to honor Dr. Martin Luther King Jr.’s legacy and renew our commitment to service, equality, and the Beloved Community.",
+   "cost": "",
+   "registration_url": "",
+   "category": "justice",
+   "category_label": "Justice",
+   "url": "https://equalnashville.com/events/9b346f728eeae090.html",
+   "ics": "https://equalnashville.com/events/9b346f728eeae090.ics",
+   "organizers": [
+    {
+     "handle": "nashvillemlkday",
+     "label": "@nashvillemlkday",
+     "profile": "https://www.instagram.com/nashvillemlkday/",
+     "post": "https://www.instagram.com/p/DhS9zRbpcns/",
+     "page": "https://equalnashville.com/org/nashvillemlkday.html"
+    }
+   ]
+  },
+  {
+   "id": "deeb53598a3bcbbe",
+   "title": "January Lunch & Learn",
+   "starts_at": "2027-01-25T11:30",
+   "ends_at": "2027-01-25T12:30",
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "",
+   "address": "218 Omohundro Pl, Nashville, TN 37210",
+   "description": "A lunch and learn session where participants can meet the CRC team, learn about the fight against hygiene insecurity, and see how essential products are delivered to the community.",
+   "cost": "",
+   "registration_url": "",
+   "category": "health",
+   "category_label": "Health",
+   "url": "https://equalnashville.com/events/deeb53598a3bcbbe.html",
+   "ics": "https://equalnashville.com/events/deeb53598a3bcbbe.ics",
+   "organizers": [
+    {
+     "handle": "crcmidtn",
+     "label": "@crcmidtn",
+     "profile": "https://www.instagram.com/crcmidtn/",
+     "post": "https://www.instagram.com/p/DhQP2egK0o1/",
+     "page": "https://equalnashville.com/org/crcmidtn.html"
+    }
+   ]
+  },
+  {
+   "id": "3461a9094294dbbd",
+   "title": "615 Asian Market - Lunar New Year Celebration",
+   "starts_at": "2027-02-05T17:00",
+   "ends_at": "2027-02-05T21:00",
+   "all_day": false,
+   "timezone": "America/Chicago",
+   "venue": "landlmarket",
+   "address": "",
+   "description": "Celebrate the Lunar New Year with local Asian tastes, makers and culture at the 615 Asian Market.",
+   "cost": "",
+   "registration_url": "",
+   "category": "arts",
+   "category_label": "Arts and culture",
+   "url": "https://equalnashville.com/events/3461a9094294dbbd.html",
+   "ics": "https://equalnashville.com/events/3461a9094294dbbd.ics",
+   "organizers": [
+    {
+     "handle": "apimidtn",
+     "label": "@apimidtn",
+     "profile": "https://www.instagram.com/apimidtn/",
+     "post": "https://www.instagram.com/reel/DheFztuP7eE/",
+     "page": "https://equalnashville.com/org/apimidtn.html"
+    }
+   ]
+  }
+ ]
+}

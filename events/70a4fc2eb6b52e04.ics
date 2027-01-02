@@ -1,0 +1,39 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:MLK Youth Symposium
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:70a4fc2eb6b52e04@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270116T090000
+DTEND;TZID=America/Chicago:20270116T133000
+SUMMARY:MLK Youth Symposium
+LOCATION:Martin Luther King Jr. Magnet School
+DESCRIPTION:The 2027 MLK Youth Symposium for ages 7-18 will be held at Ma
+ rtin Luther King Jr. Magnet School on Saturday\, Jan 16\, with registra
+ tion beginning at 8:30 AM and programming from 9:00 AM to 1:30 PM.\
+ nAnnounced by @nashvillemlkday.\nNot organized by Equal Nashville\; confi
+ rm details with the organizer.
+URL:https://equalnashville.com/events/70a4fc2eb6b52e04.html
+END:VEVENT
+END:VCALENDAR

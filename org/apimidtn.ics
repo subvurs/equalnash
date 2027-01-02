@@ -1,0 +1,61 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:@apimidtn via Equal Nashville
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:bab82c301b6db665@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20261120T170000
+DTEND;TZID=America/Chicago:20261120T220000
+SUMMARY:Comedy Set at 615 Asian Market
+LOCATION:L & L Marketplace
+DESCRIPTION:Cortney Warner will perform a 10‑minute comedy set at the i
+ naugural 615 Asian Market.\nAnnounced by @apimidtn.\nNot organized by Equ
+ al Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/bab82c301b6db665.html
+END:VEVENT
+BEGIN:VEVENT
+UID:edbd3bdd8df6a5c8@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270117
+SUMMARY:API Clarksville Gala
+LOCATION:Valor Hall
+DESCRIPTION:The second annual API Clarksville Gala will be held on Januar
+ y 16\, 2027 at Valor Hall.\nAnnounced by @apimidtn.\nNot organized by Equ
+ al Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/edbd3bdd8df6a5c8.html
+END:VEVENT
+BEGIN:VEVENT
+UID:3461a9094294dbbd@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20270205T170000
+DTEND;TZID=America/Chicago:20270205T210000
+SUMMARY:615 Asian Market - Lunar New Year Celebration
+LOCATION:landlmarket
+DESCRIPTION:Celebrate the Lunar New Year with local Asian tastes\, makers
+  and culture at the 615 Asian Market.\nAnnounced by @apimidtn.\nNot organ
+ ized by Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/3461a9094294dbbd.html
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,39 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Extended Vehicle Registration - Sunday
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:4989da4a94b96492@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;TZID=America/Chicago:20261227T090000
+DTEND;TZID=America/Chicago:20261227T140000
+SUMMARY:Extended Vehicle Registration - Sunday
+LOCATION:Davidson County Clerk’s Office 700 President Ronald Reagan Way
+ \, Nashville\, TN 37210
+DESCRIPTION:Special weekend session for vehicle registration and title se
+ rvices. Open to the public before the new law takes effect.\nAnnounced by
+  @tnimmigrant.\nNot organized by Equal Nashville\; confirm details with t
+ he organizer.
+URL:https://equalnashville.com/events/4989da4a94b96492.html
+END:VEVENT
+END:VCALENDAR

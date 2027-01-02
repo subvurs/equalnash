@@ -1,0 +1,37 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Equal Nashville//Community Events//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Workers Dignity Project Wage Recovery Action
+X-WR-TIMEZONE:America/Chicago
+BEGIN:VTIMEZONE
+TZID:America/Chicago
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0600
+TZOFFSETTO:-0500
+TZNAME:CDT
+DTSTART:19700308T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0500
+TZOFFSETTO:-0600
+TZNAME:CST
+DTSTART:19701101T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:763b6cec37279b43@equalnash
+DTSTAMP:20270102T173238Z
+DTSTART;VALUE=DATE:20270116
+DTEND;VALUE=DATE:20270117
+SUMMARY:Workers Dignity Project Wage Recovery Action
+DESCRIPTION:Second action organized by the Workers Dignity Project to dem
+ and unpaid wages from Jeff Ruby’s\, Hotel Kenect\, Apex Apartments and 
+ related property managers.\nAnnounced by @workersdignityproject.\nNot org
+ anized by Equal Nashville\; confirm details with the organizer.
+URL:https://equalnashville.com/events/763b6cec37279b43.html
+END:VEVENT
+END:VCALENDAR
